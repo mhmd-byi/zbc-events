@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { checkIn, registerWalkIn } from "@/lib/registrations";
 import { readTicketCode } from "@/lib/tickets";
 
-// checkIn and registerWalkIn both require the organizer to be signed in.
+// checkIn and registerWalkIn both check the person may work the door.
 
 export async function checkInRegistration(
   eventId: string,

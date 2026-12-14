@@ -3,7 +3,7 @@
 import { isValidObjectId } from "mongoose";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth";
+import { allowed } from "@/lib/auth";
 import { connectDb } from "@/lib/db";
 import type { SendResult } from "@/lib/email";
 import { EventModel } from "@/lib/models/event";
@@ -15,13 +15,15 @@ import {
   registrationFormSchema,
 } from "@/lib/registration-form";
 
+const noPermission = "You don't have permission to do that";
+
 const settingsSchema = z.object({
   feedbackOpen: z.boolean(),
   feedbackNames: z.boolean(),
 });
 
 export async function setFeedbackSettings(id: string, input: unknown) {
-  await requireAdmin();
+  if (!(await allowed("editEvents", id))) return { error: noPermission };
   const settings = settingsSchema.safeParse(input);
   if (!settings.success || !isValidObjectId(id)) {
     return { error: "Event not found" };
@@ -36,7 +38,7 @@ export async function setFeedbackSettings(id: string, input: unknown) {
 }
 
 export async function saveFeedbackForm(id: string, input: unknown) {
-  await requireAdmin();
+  if (!(await allowed("editEvents", id))) return { error: noPermission };
 
   const parsed = registrationFormSchema.safeParse(input);
   if (!parsed.success) {
@@ -60,7 +62,7 @@ export async function saveFeedbackForm(id: string, input: unknown) {
 export async function requestFeedback(
   id: string,
 ): Promise<{ error?: string; emailed?: SendResult }> {
-  await requireAdmin();
+  if (!(await allowed("messages", id))) return { error: noPermission };
   if (!isValidObjectId(id)) return { error: "Event not found" };
 
   await connectDb();

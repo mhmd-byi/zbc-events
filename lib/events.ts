@@ -1,9 +1,10 @@
 import "server-only";
 import { isValidObjectId, type InferSchemaType, type Types } from "mongoose";
 import { connection } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { connectDb } from "@/lib/db";
 import { EventModel } from "@/lib/models/event";
+import { canSee } from "@/lib/permissions";
 import {
   defaultFeedbackForm,
   emptyForm,
@@ -49,16 +50,20 @@ function toEvent(doc: EventDoc) {
   };
 }
 
+/** The events the signed-in person works on. */
 export async function listEvents() {
-  await requireAdmin();
+  const user = await requireUser();
   await connectDb();
-  const docs = await EventModel.find().sort({ startsAt: -1 }).lean<EventDoc[]>();
+  const mine = user.allEvents ? {} : { _id: { $in: user.eventIds } };
+  const docs = await EventModel.find(mine)
+    .sort({ startsAt: -1 })
+    .lean<EventDoc[]>();
   return docs.map(toEvent);
 }
 
 export async function getEvent(id: string) {
-  await requireAdmin();
-  if (!isValidObjectId(id)) return null;
+  const user = await requireUser();
+  if (!isValidObjectId(id) || !canSee(user, id)) return null;
   await connectDb();
   const doc = await EventModel.findById(id).lean<EventDoc>();
   return doc ? toEvent(doc) : null;

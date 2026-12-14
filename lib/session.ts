@@ -10,22 +10,25 @@ function key() {
   return new TextEncoder().encode(secret);
 }
 
-export function createSessionToken() {
-  return new SignJWT({ role: "admin" })
+export function createSessionToken(userId: string, version: number) {
+  return new SignJWT({ version })
     .setProtectedHeader({ alg: "HS256" })
+    .setSubject(userId)
     .setIssuedAt()
     .setExpirationTime(`${SESSION_DAYS}d`)
     .sign(key());
 }
 
-export async function isValidSession(token: string | undefined) {
-  if (!token) return false;
+/** Who the token says it is. lib/auth.ts checks the account still agrees. */
+export async function readSession(token: string | undefined) {
+  if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, key(), {
       algorithms: ["HS256"],
     });
-    return payload.role === "admin";
+    if (!payload.sub || typeof payload.version !== "number") return null;
+    return { userId: payload.sub, version: payload.version };
   } catch {
-    return false;
+    return null;
   }
 }

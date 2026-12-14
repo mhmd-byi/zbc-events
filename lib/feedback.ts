@@ -1,7 +1,7 @@
 import "server-only";
 import { isValidObjectId } from "mongoose";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { connectDb } from "@/lib/db";
 import { EventModel } from "@/lib/models/event";
 import { FeedbackModel } from "@/lib/models/feedback";
@@ -104,30 +104,32 @@ export async function submitFeedback(
   return {};
 }
 
-export async function getFeedbackResults(eventId: string) {
-  await requireAdmin();
-  if (!isValidObjectId(eventId)) {
-    return { responses: [], attended: 0, waiting: 0 };
-  }
+const attendedFilter = (eventId: string) => ({
+  eventId,
+  status: { $ne: "cancelled" as const },
+  checkedInAt: { $ne: null },
+});
+
+/** How many attended and have not answered yet: who the email would reach. */
+export async function countAwaitingFeedback(eventId: string) {
+  await requirePermission("messages", eventId);
   await connectDb();
-  const attendedFilter = {
-    eventId,
-    status: { $ne: "cancelled" as const },
-    checkedInAt: { $ne: null },
-  };
-  const [docs, attended, waiting] = await Promise.all([
+  return RegistrationModel.countDocuments({
+    ...attendedFilter(eventId),
+    gaveFeedback: { $ne: true },
+  });
+}
+
+export async function getFeedbackResults(eventId: string) {
+  await requirePermission("viewFeedback", eventId);
+  await connectDb();
+  const [docs, attended] = await Promise.all([
     FeedbackModel.find({ eventId }).lean(),
-    RegistrationModel.countDocuments(attendedFilter),
-    RegistrationModel.countDocuments({
-      ...attendedFilter,
-      gaveFeedback: { $ne: true },
-    }),
+    RegistrationModel.countDocuments(attendedFilter(eventId)),
   ]);
 
   return {
     attended,
-    /** Attended and not answered yet. */
-    waiting,
     responses: docs.map((doc) => ({
       id: String(doc._id),
       name: doc.name ?? "",

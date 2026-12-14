@@ -17,13 +17,15 @@ export function FeedbackSettings({
   eventId,
   open,
   names,
+  canEdit,
   waiting,
 }: {
   eventId: string;
   open: boolean;
   names: boolean;
-  /** Attended and not answered yet. */
-  waiting: number;
+  canEdit: boolean;
+  /** Attended and not answered yet. null: may not email them. */
+  waiting: number | null;
 }) {
   const id = useId();
   const [pending, startTransition] = useTransition();
@@ -57,39 +59,52 @@ export function FeedbackSettings({
 
   return (
     <FieldGroup>
-      <Field orientation="horizontal">
-        <Checkbox
-          id={`${id}-open`}
-          checked={open}
-          disabled={pending}
-          onCheckedChange={(checked) => save(checked, names)}
-        />
-        <FieldLabel htmlFor={`${id}-open`}>Accept feedback</FieldLabel>
-      </Field>
-      <Field>
-        <Field orientation="horizontal">
-          <Checkbox
-            id={`${id}-names`}
-            checked={names}
-            disabled={pending}
-            onCheckedChange={(checked) => save(open, checked)}
-          />
-          <FieldLabel htmlFor={`${id}-names`}>
-            Record who wrote each answer
-          </FieldLabel>
+      {canEdit && (
+        <>
+          <Field orientation="horizontal">
+            <Checkbox
+              id={`${id}-open`}
+              checked={open}
+              disabled={pending}
+              onCheckedChange={(checked) => save(checked, names)}
+            />
+            <FieldLabel htmlFor={`${id}-open`}>Accept feedback</FieldLabel>
+          </Field>
+          <Field>
+            <Field orientation="horizontal">
+              <Checkbox
+                id={`${id}-names`}
+                checked={names}
+                disabled={pending}
+                onCheckedChange={(checked) => save(open, checked)}
+              />
+              <FieldLabel htmlFor={`${id}-names`}>
+                Record who wrote each answer
+              </FieldLabel>
+            </Field>
+            <FieldDescription>
+              People are told before they answer. Changing this affects only
+              answers sent afterwards.
+            </FieldDescription>
+          </Field>
+        </>
+      )}
+      {waiting !== null && (
+        <Field>
+          <Button
+            className="self-start"
+            disabled={pending || !open || waiting === 0}
+            onClick={send}
+          >
+            Email the feedback link to {people}
+          </Button>
+          {!open && !canEdit && (
+            <FieldDescription>
+              Feedback is not being accepted for this event yet.
+            </FieldDescription>
+          )}
         </Field>
-        <FieldDescription>
-          People are told before they answer. Changing this affects only answers
-          sent afterwards.
-        </FieldDescription>
-      </Field>
-      <Button
-        className="self-start"
-        disabled={pending || !open || waiting === 0}
-        onClick={send}
-      >
-        Email the feedback link to {people}
-      </Button>
+      )}
     </FieldGroup>
   );
 }

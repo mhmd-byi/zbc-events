@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { allowed } from "@/lib/auth";
 import { formatIst } from "@/lib/datetime";
 import { listEvents } from "@/lib/events";
 import { StatusBadge } from "./status-badge";
@@ -18,14 +19,24 @@ export default function EventsPage() {
     <>
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Events</h1>
-        <Link href="/admin/events/new" className={buttonVariants()}>
-          New event
-        </Link>
+        <Suspense>
+          <NewEventLink />
+        </Suspense>
       </div>
       <Suspense fallback={<p>Loading events…</p>}>
         <EventList />
       </Suspense>
     </>
+  );
+}
+
+async function NewEventLink() {
+  if (!(await allowed("createEvents"))) return null;
+
+  return (
+    <Link href="/admin/events/new" className={buttonVariants()}>
+      New event
+    </Link>
   );
 }
 

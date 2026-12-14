@@ -9,8 +9,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { requireUser } from "@/lib/auth";
 import { getEvent } from "@/lib/events";
-import { getFeedbackResults, summarize } from "@/lib/feedback";
+import {
+  countAwaitingFeedback,
+  getFeedbackResults,
+  summarize,
+} from "@/lib/feedback";
+import { can } from "@/lib/permissions";
 import { ExportButton } from "./export-button";
 import { FeedbackSettings } from "./settings";
 
@@ -30,7 +36,16 @@ async function Results({ id }: { id: string }) {
   const event = await getEvent(id);
   if (!event) notFound();
 
-  const { responses, attended, waiting } = await getFeedbackResults(event.id);
+  const user = await requireUser();
+  const canView = can(user, "viewFeedback", event.id);
+  const canEdit = can(user, "editEvents", event.id);
+  const canEmail = can(user, "messages", event.id);
+  if (!canView && !canEdit && !canEmail) notFound();
+
+  const { responses, attended } = canView
+    ? await getFeedbackResults(event.id)
+    : { responses: [], attended: 0 };
+  const waiting = canEmail ? await countAwaitingFeedback(event.id) : null;
   const questions = summarize(event.feedbackForm, responses);
   const named = responses.some((response) => response.name);
 
@@ -44,25 +59,30 @@ async function Results({ id }: { id: string }) {
           ← {event.title}
         </Link>
         <h1 className="text-2xl font-semibold">Feedback</h1>
-        <p className="text-muted-foreground">
-          {responses.length} answered · {attended} attended
-        </p>
+        {canView && (
+          <p className="text-muted-foreground">
+            {responses.length} answered · {attended} attended
+          </p>
+        )}
       </div>
 
       <FeedbackSettings
         eventId={event.id}
         open={event.feedbackOpen}
         names={event.feedbackNames}
+        canEdit={canEdit}
         waiting={waiting}
       />
 
       <div className="flex flex-wrap gap-2">
-        <Link
-          href={`/admin/events/${event.id}/feedback/form`}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Edit questions
-        </Link>
+        {canEdit && (
+          <Link
+            href={`/admin/events/${event.id}/feedback/form`}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Edit questions
+          </Link>
+        )}
         {responses.length > 0 && (
           <ExportButton
             fileName={`${event.title} feedback`.replace(
@@ -86,7 +106,7 @@ async function Results({ id }: { id: string }) {
         )}
       </div>
 
-      {responses.length === 0 ? (
+      {!canView ? null : responses.length === 0 ? (
         <p className="text-muted-foreground">No feedback yet.</p>
       ) : (
         questions.map((question) => (

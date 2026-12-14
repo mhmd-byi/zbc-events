@@ -3,7 +3,10 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { createSession, deleteSession } from "@/lib/auth";
+import { createSession, deleteSession, MAIN_ADMIN } from "@/lib/auth";
+import { connectDb } from "@/lib/db";
+import { UserModel } from "@/lib/models/user";
+import { checkPassword } from "@/lib/password";
 import {
   clientIp,
   forgiveAttempt,
@@ -11,7 +14,10 @@ import {
   resetLimit,
 } from "@/lib/rate-limit";
 
-const credentials = z.object({ email: z.string(), password: z.string() });
+const credentials = z.object({
+  email: z.string().max(200),
+  password: z.string().max(200),
+});
 
 // Compares hashes so the time taken does not reveal how much of a value matched.
 function matches(a: string, b: string) {
@@ -43,16 +49,26 @@ export async function login(input: unknown) {
     return { error: "Too many attempts. Try again in 15 minutes." };
   }
 
-  const emailOk = matches(
-    parsed.data.email.trim().toLowerCase(),
-    ADMIN_EMAIL.toLowerCase(),
-  );
-  const passwordOk = matches(parsed.data.password, ADMIN_PASSWORD);
-  if (!emailOk || !passwordOk) return { error: "Wrong email or password" };
+  const email = parsed.data.email.trim().toLowerCase();
+  const { password } = parsed.data;
+  // The main admin from .env.local first, then the users they have made.
+  let session = null;
+  const emailOk = matches(email, ADMIN_EMAIL.toLowerCase());
+  const passwordOk = matches(password, ADMIN_PASSWORD);
+  if (emailOk && passwordOk) {
+    session = { userId: MAIN_ADMIN, version: 0 };
+  } else {
+    await connectDb();
+    const user = await UserModel.findOne({ email }).lean();
+    if ((await checkPassword(password, user?.passwordHash)) && user) {
+      session = { userId: String(user._id), version: user.sessionVersion };
+    }
+  }
+  if (!session) return { error: "Wrong email or password" };
 
   await resetLimit(mine, 15);
   await forgiveAttempt(everyone, 15);
-  await createSession();
+  await createSession(session.userId, session.version);
   return {};
 }
 

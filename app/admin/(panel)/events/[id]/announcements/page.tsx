@@ -1,8 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { requirePermission } from "@/lib/auth";
 import { formatIst } from "@/lib/datetime";
 import { getEvent } from "@/lib/events";
+import { can } from "@/lib/permissions";
+import { countAwaitingArrival } from "@/lib/registrations";
+import { ReminderButton } from "../registrations/reminder-button";
 import { Announcements } from "./announcements";
 
 export default function AnnouncementsPage({
@@ -20,6 +24,12 @@ export default function AnnouncementsPage({
 async function EventAnnouncements({ id }: { id: string }) {
   const event = await getEvent(id);
   if (!event) notFound();
+  const user = await requirePermission("messages", event.id);
+  // The reminder button is on the registrations page. Those who cannot open
+  // that page get it here.
+  const remind =
+    event.status === "published" &&
+    !can(user, "viewRegistrations", event.id);
 
   return (
     <>
@@ -35,6 +45,13 @@ async function EventAnnouncements({ id }: { id: string }) {
           Shown to everyone on the public event page. They are not emailed.
         </p>
       </div>
+
+      {remind && (
+        <ReminderButton
+          eventId={event.id}
+          count={await countAwaitingArrival(event.id)}
+        />
+      )}
 
       <Announcements
         eventId={event.id}

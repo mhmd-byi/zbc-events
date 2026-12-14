@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { formatIst } from "@/lib/datetime";
 import { getEvent } from "@/lib/events";
-import { listRegistrations } from "@/lib/registrations";
+import { listForDoor } from "@/lib/registrations";
 import { CheckIn } from "./check-in";
 
 export default function CheckInPage({
@@ -23,7 +23,7 @@ async function Door({ id }: { id: string }) {
   const event = await getEvent(id);
   if (!event) notFound();
 
-  const registrations = await listRegistrations(event.id);
+  const registrations = await listForDoor(event.id);
   const active = registrations.filter((r) => r.status !== "cancelled");
   const arrived = active.filter((r) => r.checkedInAt);
   const expected = active.filter((r) => r.status === "confirmed").length;

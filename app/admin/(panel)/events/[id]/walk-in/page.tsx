@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import { requirePermission } from "@/lib/auth";
 import { getEvent } from "@/lib/events";
 import { WalkInForm } from "./walk-in-form";
 
@@ -20,6 +21,7 @@ export default function WalkInPage({
 async function WalkIn({ id }: { id: string }) {
   const event = await getEvent(id);
   if (!event) notFound();
+  await requirePermission("door", event.id);
 
   return (
     <>

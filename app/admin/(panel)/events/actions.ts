@@ -3,7 +3,7 @@
 import { isValidObjectId } from "mongoose";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth";
+import { allowed, requireUser } from "@/lib/auth";
 import { fromIstInput } from "@/lib/datetime";
 import { connectDb } from "@/lib/db";
 import type { SendResult } from "@/lib/email";
@@ -11,7 +11,9 @@ import { eventInputSchema } from "@/lib/event-schema";
 import { imageTypes } from "@/lib/files";
 import { EventModel } from "@/lib/models/event";
 import { RegistrationModel } from "@/lib/models/registration";
+import { UserModel } from "@/lib/models/user";
 import { emailEveryone, notify } from "@/lib/notifications";
+import { can } from "@/lib/permissions";
 import {
   cleanForm,
   describeFormIssue,
@@ -20,9 +22,23 @@ import {
 import { fillSeats, freeSeat } from "@/lib/registrations";
 import { deleteFiles, putFile, readUpload } from "@/lib/storage";
 
+const noPermission = "You don't have permission to do that";
+
+/** May the signed-in person approve or cancel this registration? */
+async function mayManageRegistration(id: string) {
+  const user = await requireUser();
+  if (!isValidObjectId(id)) return false;
+  await connectDb();
+  const found = await RegistrationModel.findById(id, "eventId").lean();
+  return !!found && can(user, "manageRegistrations", String(found.eventId));
+}
+
 /** Creates an event when id is null, otherwise updates it. */
 export async function saveEvent(id: string | null, input: unknown) {
-  await requireAdmin();
+  const user = await requireUser();
+  const may =
+    id === null ? can(user, "createEvents") : can(user, "editEvents", id);
+  if (!may) return { error: noPermission };
 
   const parsed = eventInputSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
@@ -40,7 +56,14 @@ export async function saveEvent(id: string | null, input: unknown) {
 
   await connectDb();
   if (id === null) {
-    await EventModel.create(data);
+    const event = await EventModel.create(data);
+    // Whoever makes an event can go on working on it.
+    if (!user.allEvents) {
+      await UserModel.updateOne(
+        { _id: user.id },
+        { $addToSet: { eventIds: event._id } },
+      );
+    }
   } else {
     if (!(await EventModel.findByIdAndUpdate(id, data))) {
       return { error: "Event not found" };
@@ -55,7 +78,7 @@ export async function saveEvent(id: string | null, input: unknown) {
 
 /** Replaces the banner with the given image, or removes it when data is null. */
 export async function setBanner(id: string, data: FormData | null) {
-  await requireAdmin();
+  if (!(await allowed("editEvents", id))) return { error: noPermission };
   if (!isValidObjectId(id)) return { error: "Event not found" };
 
   let banner = "";
@@ -86,10 +109,8 @@ export async function setBanner(id: string, data: FormData | null) {
 }
 
 export async function approveRegistration(id: string) {
-  await requireAdmin();
-  if (!isValidObjectId(id)) return { error: "Registration not found" };
+  if (!(await mayManageRegistration(id))) return { error: noPermission };
 
-  await connectDb();
   const approved = await RegistrationModel.findOneAndUpdate(
     { _id: id, status: "pending" },
     { status: "confirmed" },
@@ -102,10 +123,8 @@ export async function approveRegistration(id: string) {
 }
 
 export async function cancelRegistration(id: string) {
-  await requireAdmin();
-  if (!isValidObjectId(id)) return { error: "Registration not found" };
+  if (!(await mayManageRegistration(id))) return { error: noPermission };
 
-  await connectDb();
   // Returns the registration as it was before this change.
   const before = await RegistrationModel.findOneAndUpdate(
     { _id: id, status: { $ne: "cancelled" } },
@@ -123,7 +142,7 @@ export async function setEventStatus(
   id: string,
   status: unknown,
 ): Promise<{ error?: string; emailed?: SendResult }> {
-  await requireAdmin();
+  if (!(await allowed("publishEvents", id))) return { error: noPermission };
 
   const next = z.enum(["published", "cancelled"]).parse(status);
   if (!isValidObjectId(id)) return { error: "Event not found" };
@@ -141,7 +160,7 @@ export async function setEventStatus(
 export async function sendReminder(
   id: string,
 ): Promise<{ error?: string; emailed?: SendResult }> {
-  await requireAdmin();
+  if (!(await allowed("messages", id))) return { error: noPermission };
   if (!isValidObjectId(id)) return { error: "Event not found" };
 
   await connectDb();
@@ -158,7 +177,7 @@ const announcementSchema = z
   .max(2000, "Keep it under 2000 characters");
 
 export async function postAnnouncement(id: string, message: unknown) {
-  await requireAdmin();
+  if (!(await allowed("messages", id))) return { error: noPermission };
   const parsed = announcementSchema.safeParse(message);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   if (!isValidObjectId(id)) return { error: "Event not found" };
@@ -173,7 +192,7 @@ export async function postAnnouncement(id: string, message: unknown) {
 }
 
 export async function deleteAnnouncement(id: string, announcementId: string) {
-  await requireAdmin();
+  if (!(await allowed("messages", id))) return { error: noPermission };
   if (!isValidObjectId(id) || !isValidObjectId(announcementId)) {
     return { error: "Announcement not found" };
   }
@@ -188,7 +207,7 @@ export async function deleteAnnouncement(id: string, announcementId: string) {
 }
 
 export async function saveRegistrationForm(id: string, input: unknown) {
-  await requireAdmin();
+  if (!(await allowed("editEvents", id))) return { error: noPermission };
 
   const parsed = registrationFormSchema.safeParse(input);
   if (!parsed.success) {

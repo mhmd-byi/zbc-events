@@ -14,8 +14,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { requireUser } from "@/lib/auth";
 import { formatIst } from "@/lib/datetime";
 import { listEvents } from "@/lib/events";
+import { can } from "@/lib/permissions";
 import {
   countRegistrationsByEvent,
   noRegistrations,
@@ -33,7 +35,8 @@ export default function DashboardPage() {
 }
 
 async function Overview() {
-  const [events, counts] = await Promise.all([
+  const [user, events, counts] = await Promise.all([
+    requireUser(),
     listEvents(),
     countRegistrationsByEvent(),
   ]);
@@ -89,7 +92,11 @@ async function Overview() {
               <TableRow key={event.id}>
                 <TableCell className="whitespace-normal">
                   <Link
-                    href={`/admin/events/${event.id}/registrations`}
+                    href={
+                      can(user, "viewRegistrations", event.id)
+                        ? `/admin/events/${event.id}/registrations`
+                        : `/admin/events/${event.id}`
+                    }
                     className="font-medium text-primary hover:underline"
                   >
                     {event.title}

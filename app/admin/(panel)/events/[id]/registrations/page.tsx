@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { requireUser } from "@/lib/auth";
 import { formatIst } from "@/lib/datetime";
 import { getEvent } from "@/lib/events";
+import { can } from "@/lib/permissions";
 import { allQuestions, type RegistrationStatus } from "@/lib/registration-form";
 import { listRegistrations } from "@/lib/registrations";
 import { RegistrationsTable } from "./registrations-table";
@@ -25,6 +27,7 @@ async function Registrations({ id }: { id: string }) {
   if (!event) notFound();
 
   const registrations = await listRegistrations(event.id);
+  const user = await requireUser();
   const count = (status: RegistrationStatus) =>
     registrations.filter((r) => r.status === status).length;
 
@@ -66,7 +69,7 @@ async function Registrations({ id }: { id: string }) {
         </p>
       </div>
 
-      {event.status === "published" && (
+      {event.status === "published" && can(user, "messages", event.id) && (
         <ReminderButton
           eventId={event.id}
           count={
@@ -81,6 +84,7 @@ async function Registrations({ id }: { id: string }) {
         <p className="text-muted-foreground">No registrations yet.</p>
       ) : (
         <RegistrationsTable
+          canManage={can(user, "manageRegistrations", event.id)}
           rows={registrations.map(
             ({ createdAt, checkedInAt, ...registration }) => ({
               ...registration,

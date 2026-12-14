@@ -151,6 +151,9 @@ const columns = helper.columns([
   }),
 ]);
 
+// For people who may look but not approve or cancel.
+const viewColumns = columns.filter((column) => column.id !== "actions");
+
 function PaymentNote({ row }: { row: RegistrationRow }) {
   if (!row.amountDue) return null;
   // Walk-ins pay the organizer at the door.
@@ -177,15 +180,18 @@ export function RegistrationsTable({
   rows,
   questions,
   fileName,
+  canManage,
 }: {
+  canManage: boolean;
   rows: RegistrationRow[];
   /** One Excel column each. */
   questions: { id: string; label: string }[];
   fileName: string;
 }) {
+  const shownColumns = canManage ? columns : viewColumns;
   const table = useTable({
     features,
-    columns,
+    columns: shownColumns,
     data: rows,
     getRowId: (row) => row.id,
     globalFilterFn: "includesString",
@@ -284,7 +290,7 @@ export function RegistrationsTable({
         <TableBody>
           {shown.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={columns.length}>
+              <TableCell colSpan={shownColumns.length}>
                 No matching registrations.
               </TableCell>
             </TableRow>

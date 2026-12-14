@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { requirePermission } from "@/lib/auth";
 import { getEvent } from "@/lib/events";
 import { FormBuilder } from "../../form/form-builder";
 
@@ -19,6 +20,7 @@ export default function FeedbackFormPage({
 async function EditFeedbackForm({ id }: { id: string }) {
   const event = await getEvent(id);
   if (!event) notFound();
+  await requirePermission("editEvents", event.id);
 
   return (
     <>

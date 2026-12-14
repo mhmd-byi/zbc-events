@@ -1,7 +1,7 @@
 import "server-only";
 import { isValidObjectId, type Types } from "mongoose";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth";
+import { allowed, requirePermission } from "@/lib/auth";
 import { formatIst } from "@/lib/datetime";
 import { connectDb } from "@/lib/db";
 import { MAX_TOTAL_BYTES } from "@/lib/files";
@@ -229,7 +229,9 @@ export async function registerWalkIn(
   input: unknown,
   letIn: boolean,
 ): Promise<{ error: string } | { full: string } | { name: string }> {
-  await requireAdmin();
+  if (!(await allowed("door", eventId))) {
+    return { error: "You don't have permission to do that" };
+  }
   if (!isValidObjectId(eventId)) return { error: "Event not found" };
   await connectDb();
   const event = await EventModel.findOne({
@@ -292,7 +294,9 @@ export async function checkIn(
   registrationId: string,
   letIn = false,
 ): Promise<CheckInResult> {
-  await requireAdmin();
+  if (!(await allowed("door", eventId))) {
+    return { outcome: "refused", message: "You don't have permission" };
+  }
   const unknown = {
     outcome: "refused" as const,
     message: "Not a ticket for this event",
@@ -422,7 +426,7 @@ export const noRegistrations = {
 
 /** How many registrations each event has in each status, keyed by event id. */
 export async function countRegistrationsByEvent() {
-  await requireAdmin();
+  await requirePermission("dashboard");
   await connectDb();
   const groups = await RegistrationModel.aggregate<{
     _id: { eventId: Types.ObjectId; status: RegistrationStatus };
@@ -451,8 +455,40 @@ export async function countRegistrationsByEvent() {
   return counts;
 }
 
+/** Only what is needed to check people in: no emails, answers or payments. */
+export async function listForDoor(eventId: string) {
+  await requirePermission("door", eventId);
+  await connectDb();
+  const docs = await RegistrationModel.find(
+    { eventId },
+    "name its phone status checkedInAt walkIn",
+  )
+    .sort({ createdAt: 1 })
+    .lean();
+  return docs.map((doc) => ({
+    id: String(doc._id),
+    name: doc.name,
+    its: doc.its,
+    phone: doc.phone,
+    status: doc.status as RegistrationStatus,
+    checkedInAt: doc.checkedInAt ?? null,
+    walkIn: doc.walkIn ?? false,
+  }));
+}
+
+/** Confirmed and not arrived yet: who a reminder would reach. */
+export async function countAwaitingArrival(eventId: string) {
+  await requirePermission("messages", eventId);
+  await connectDb();
+  return RegistrationModel.countDocuments({
+    eventId,
+    status: "confirmed",
+    checkedInAt: null,
+  });
+}
+
 export async function listRegistrations(eventId: string) {
-  await requireAdmin();
+  await requirePermission("viewRegistrations", eventId);
   await connectDb();
   const docs = await RegistrationModel.find({ eventId })
     .sort({ createdAt: 1 })
