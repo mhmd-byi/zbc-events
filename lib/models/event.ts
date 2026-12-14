@@ -9,6 +9,8 @@ const schema = new mongoose.Schema(
     venue: { type: String, required: true },
     startsAt: { type: Date, required: true },
     endsAt: { type: Date, default: null },
+    // Validated by registrationFormSchema before it is saved.
+    registrationForm: { type: mongoose.Schema.Types.Mixed, default: null },
     status: {
       type: String,
       enum: eventStatuses,

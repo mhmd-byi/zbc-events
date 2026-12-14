@@ -2,14 +2,9 @@
 
 import { useForm } from "@tanstack/react-form";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { login } from "./actions";
 
@@ -25,13 +20,11 @@ const fields = [
 
 export function LoginForm() {
   const router = useRouter();
-  const [error, setError] = useState("");
   const form = useForm({
     defaultValues: { email: "", password: "" },
     onSubmit: async ({ value }) => {
-      setError("");
       const result = await login(value);
-      if (result.error) return setError(result.error);
+      if (result.error) return void toast.error(result.error);
       // The page is kept in memory after navigating, so clear the password.
       form.reset();
       router.push("/admin/events");
@@ -64,7 +57,6 @@ export function LoginForm() {
             )}
           </form.Field>
         ))}
-        <FieldError>{error}</FieldError>
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => (
             <Button type="submit" size="lg" disabled={isSubmitting}>

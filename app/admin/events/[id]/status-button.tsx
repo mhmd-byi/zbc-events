@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { EventStatus } from "@/lib/event-schema";
 import { setEventStatus } from "../actions";
@@ -21,9 +22,14 @@ export function StatusButton({
       disabled={pending}
       onClick={() => {
         if (published && !window.confirm("Cancel this event?")) return;
-        startTransition(() =>
-          setEventStatus(id, published ? "cancelled" : "published"),
-        );
+        startTransition(async () => {
+          const result = await setEventStatus(
+            id,
+            published ? "cancelled" : "published",
+          );
+          if (result.error) return void toast.error(result.error);
+          toast.success(published ? "Event cancelled" : "Event published");
+        });
       }}
     >
       {published

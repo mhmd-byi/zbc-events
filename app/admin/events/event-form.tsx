@@ -2,7 +2,8 @@
 
 import { useForm } from "@tanstack/react-form";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useId } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -41,14 +42,13 @@ export function EventForm({
   const router = useRouter();
   // Pages stay in memory after navigating, so element ids must be unique.
   const formId = useId();
-  const [error, setError] = useState("");
   const form = useForm({
     defaultValues,
     validators: { onSubmit: eventInputSchema },
     onSubmit: async ({ value }) => {
-      setError("");
       const result = await saveEvent(id ?? null, value);
-      if (result.error) return setError(result.error);
+      if (result.error) return void toast.error(result.error);
+      toast.success(id ? "Changes saved" : "Event saved as draft");
       if (!id) form.reset();
       router.push("/admin/events");
     },
@@ -89,7 +89,6 @@ export function EventForm({
             }}
           </form.Field>
         ))}
-        <FieldError>{error}</FieldError>
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => (
             <Button

@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { buttonVariants } from "@/components/ui/button";
 import { toIstInput } from "@/lib/datetime";
 import { getEvent } from "@/lib/events";
 import { EventForm } from "../event-form";
@@ -29,7 +31,15 @@ async function EditEvent({ id }: { id: string }) {
           <h1 className="text-2xl font-semibold">Edit event</h1>
           <StatusBadge status={event.status} />
         </div>
-        <StatusButton id={event.id} status={event.status} />
+        <div className="flex gap-2">
+          <Link
+            href={`/admin/events/${event.id}/form`}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Registration form
+          </Link>
+          <StatusButton id={event.id} status={event.status} />
+        </div>
       </div>
       <EventForm
         key={event.id}

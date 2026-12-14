@@ -1,7 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "sonner";
 
 let browserQueryClient: QueryClient | undefined;
 
@@ -12,10 +13,19 @@ function getQueryClient() {
   return browserQueryClient;
 }
 
+// Toasts take the app's colors and follow the system's light or dark setting.
+const toastColors = {
+  "--normal-bg": "var(--popover)",
+  "--normal-text": "var(--popover-foreground)",
+  "--normal-border": "var(--border)",
+  "--border-radius": "var(--radius)",
+} as CSSProperties;
+
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={getQueryClient()}>
       {children}
+      <Toaster theme="system" style={toastColors} />
     </QueryClientProvider>
   );
 }

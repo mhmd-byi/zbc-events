@@ -3,6 +3,7 @@ import { isValidObjectId, type InferSchemaType, type Types } from "mongoose";
 import { requireAdmin } from "@/lib/auth";
 import { connectDb } from "@/lib/db";
 import { EventModel } from "@/lib/models/event";
+import { emptyForm, type RegistrationForm } from "@/lib/registration-form";
 
 type EventDoc = InferSchemaType<typeof EventModel.schema> & {
   _id: Types.ObjectId;
@@ -16,6 +17,9 @@ function toEvent(doc: EventDoc) {
     venue: doc.venue,
     startsAt: doc.startsAt,
     endsAt: doc.endsAt,
+    registrationForm:
+      (doc.registrationForm as RegistrationForm | null | undefined) ??
+      emptyForm(),
     status: doc.status,
   };
 }
