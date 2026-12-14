@@ -6,6 +6,7 @@ import { getEvent } from "@/lib/events";
 import { allQuestions, type RegistrationStatus } from "@/lib/registration-form";
 import { listRegistrations } from "@/lib/registrations";
 import { RegistrationsTable } from "./registrations-table";
+import { ReminderButton } from "./reminder-button";
 
 export default function RegistrationsPage({
   params,
@@ -56,6 +57,17 @@ async function Registrations({ id }: { id: string }) {
           {event.capacity === null ? "no seat limit" : `${event.capacity} seats`}
         </p>
       </div>
+
+      {event.status === "published" && (
+        <ReminderButton
+          eventId={event.id}
+          count={
+            registrations.filter(
+              (r) => r.status === "confirmed" && !r.checkedInAt,
+            ).length
+          }
+        />
+      )}
 
       {registrations.length === 0 ? (
         <p className="text-muted-foreground">No registrations yet.</p>

@@ -48,7 +48,8 @@ export function RegistrationActions({
         disabled={pending}
         onClick={() => {
           const verb = reject ? "Reject" : "Cancel";
-          if (!window.confirm(`${verb} the registration for ${name}?`)) return;
+          const question = `${verb} the registration for ${name}? They will be emailed.`;
+          if (!window.confirm(question)) return;
           run(
             cancelRegistration,
             reject ? "Registration rejected" : "Registration cancelled",

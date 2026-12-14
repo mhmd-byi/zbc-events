@@ -6,9 +6,11 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { fromIstInput } from "@/lib/datetime";
 import { connectDb } from "@/lib/db";
+import type { SendResult } from "@/lib/email";
 import { eventInputSchema } from "@/lib/event-schema";
 import { EventModel } from "@/lib/models/event";
 import { RegistrationModel } from "@/lib/models/registration";
+import { emailEveryone, notify } from "@/lib/notifications";
 import {
   cleanForm,
   describeFormIssue,
@@ -58,6 +60,7 @@ export async function approveRegistration(id: string) {
     { status: "confirmed" },
   );
   if (!approved) return { error: "This registration is no longer pending" };
+  notify("confirmed", [id]);
 
   revalidatePath("/admin", "layout");
   return {};
@@ -75,21 +78,76 @@ export async function cancelRegistration(id: string) {
   );
   if (!before) return { error: "Registration not found" };
   if (before.status !== "waitlist") await freeSeat(before.eventId);
+  notify(before.status === "pending" ? "rejected" : "cancelled", [id]);
 
   revalidatePath("/admin", "layout");
   return {};
 }
 
-export async function setEventStatus(id: string, status: unknown) {
+export async function setEventStatus(
+  id: string,
+  status: unknown,
+): Promise<{ error?: string; emailed?: SendResult }> {
   await requireAdmin();
 
   const next = z.enum(["published", "cancelled"]).parse(status);
   if (!isValidObjectId(id)) return { error: "Event not found" };
 
   await connectDb();
-  if (!(await EventModel.findByIdAndUpdate(id, { status: next }))) {
+  // Returns the event as it was before this change.
+  const before = await EventModel.findByIdAndUpdate(id, { status: next });
+  if (!before) return { error: "Event not found" };
+
+  revalidatePath("/admin", "layout");
+  if (next !== "cancelled" || before.status !== "published") return {};
+  return { emailed: await emailEveryone("eventCancelled", id) };
+}
+
+export async function sendReminder(
+  id: string,
+): Promise<{ error?: string; emailed?: SendResult }> {
+  await requireAdmin();
+  if (!isValidObjectId(id)) return { error: "Event not found" };
+
+  await connectDb();
+  if (!(await EventModel.exists({ _id: id, status: "published" }))) {
+    return { error: "Reminders need a published event" };
+  }
+  return { emailed: await emailEveryone("reminder", id) };
+}
+
+const announcementSchema = z
+  .string()
+  .trim()
+  .min(1, "Write a message")
+  .max(2000, "Keep it under 2000 characters");
+
+export async function postAnnouncement(id: string, message: unknown) {
+  await requireAdmin();
+  const parsed = announcementSchema.safeParse(message);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (!isValidObjectId(id)) return { error: "Event not found" };
+
+  await connectDb();
+  const posted = { $push: { announcements: { message: parsed.data } } };
+  if (!(await EventModel.findByIdAndUpdate(id, posted))) {
     return { error: "Event not found" };
   }
+  revalidatePath("/admin", "layout");
+  return {};
+}
+
+export async function deleteAnnouncement(id: string, announcementId: string) {
+  await requireAdmin();
+  if (!isValidObjectId(id) || !isValidObjectId(announcementId)) {
+    return { error: "Announcement not found" };
+  }
+
+  await connectDb();
+  await EventModel.updateOne(
+    { _id: id },
+    { $pull: { announcements: { _id: announcementId } } },
+  );
   revalidatePath("/admin", "layout");
   return {};
 }

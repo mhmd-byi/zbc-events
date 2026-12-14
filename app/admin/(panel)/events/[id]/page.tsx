@@ -47,6 +47,12 @@ async function EditEvent({ id }: { id: string }) {
             Registration form
           </Link>
           <Link
+            href={`/admin/events/${event.id}/announcements`}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Announcements
+          </Link>
+          <Link
             href={`/admin/events/${event.id}/registrations`}
             className={buttonVariants({ variant: "outline" })}
           >

@@ -25,6 +25,14 @@ function toEvent(doc: EventDoc) {
     registrationForm:
       (doc.registrationForm as RegistrationForm | null | undefined) ??
       emptyForm(),
+    // Newest first.
+    announcements: (doc.announcements ?? [])
+      .map((a) => ({
+        id: String(a._id),
+        message: a.message,
+        postedAt: a.postedAt,
+      }))
+      .reverse(),
     status: doc.status,
   };
 }

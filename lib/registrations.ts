@@ -6,6 +6,7 @@ import { formatIst } from "@/lib/datetime";
 import { connectDb } from "@/lib/db";
 import { EventModel } from "@/lib/models/event";
 import { RegistrationModel } from "@/lib/models/registration";
+import { notify } from "@/lib/notifications";
 import {
   allQuestions,
   answerError,
@@ -116,7 +117,8 @@ export async function registerForEvent(
     return { error: "This ITS number is already registered for this event" };
   }
 
-  await fillSeats(eventId);
+  await fillSeats(eventId, id);
+  notify("registered", [id]);
   return { ticket: ticketCode(String(id)) };
 }
 
@@ -250,9 +252,11 @@ function releaseSeat(eventId: Id) {
 
 /**
  * Gives free seats to the people who have waited longest. Every registration
- * starts on the waitlist and gets its seat here.
+ * starts on the waitlist and gets its seat here. Those who become confirmed are
+ * emailed, except registering, who gets the registration email instead.
  */
-export async function fillSeats(eventId: Id) {
+export async function fillSeats(eventId: Id, registering?: Id) {
+  const confirmed: Types.ObjectId[] = [];
   while (await RegistrationModel.exists({ eventId, status: "waitlist" })) {
     // Taking the seat and checking the limit is one database operation, so
     // simultaneous registrations cannot go over it.
@@ -266,7 +270,7 @@ export async function fillSeats(eventId: Id) {
       },
       { $inc: { seatsTaken: 1 } },
     );
-    if (!event) return;
+    if (!event) break;
 
     const next = await RegistrationModel.findOneAndUpdate(
       { eventId, status: "waitlist" },
@@ -275,7 +279,12 @@ export async function fillSeats(eventId: Id) {
     );
     // Another request seated them first. Put the seat back and look again.
     if (!next) await releaseSeat(eventId);
+    else if (!event.requiresApproval) confirmed.push(next._id);
   }
+  notify(
+    "confirmed",
+    confirmed.filter((id) => String(id) !== String(registering)),
+  );
 }
 
 /** Call after a registration that held a seat is cancelled. */

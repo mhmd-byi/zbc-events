@@ -16,6 +16,13 @@ const schema = new mongoose.Schema(
     seatsTaken: { type: Number, default: 0 },
     // Validated by registrationFormSchema before it is saved.
     registrationForm: { type: mongoose.Schema.Types.Mixed, default: null },
+    // Shown on the public event page.
+    announcements: [
+      {
+        message: { type: String, required: true },
+        postedAt: { type: Date, default: Date.now },
+      },
+    ],
     status: {
       type: String,
       enum: eventStatuses,

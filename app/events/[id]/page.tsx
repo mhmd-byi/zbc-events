@@ -44,6 +44,22 @@ async function EventDetails({ id }: { id: string }) {
         )}
       </div>
 
+      {event.announcements.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">Announcements</h2>
+          {event.announcements.map((announcement) => (
+            <Card key={announcement.id} size="sm">
+              <CardContent className="flex flex-col gap-1">
+                <p className="whitespace-pre-wrap">{announcement.message}</p>
+                <p className="text-sm text-muted-foreground">
+                  {formatIst(announcement.postedAt)}
+                </p>
+              </CardContent>
+            </Card>
+          ))}
+        </section>
+      )}
+
       {cancelled ? (
         <p className="font-medium text-destructive">
           This event has been cancelled.
