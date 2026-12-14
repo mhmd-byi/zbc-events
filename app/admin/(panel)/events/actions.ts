@@ -44,7 +44,7 @@ export async function saveEvent(id: string | null, input: unknown) {
     await fillSeats(id);
   }
 
-  revalidatePath("/admin/events", "layout");
+  revalidatePath("/admin", "layout");
   return {};
 }
 
@@ -59,7 +59,7 @@ export async function approveRegistration(id: string) {
   );
   if (!approved) return { error: "This registration is no longer pending" };
 
-  revalidatePath("/admin/events", "layout");
+  revalidatePath("/admin", "layout");
   return {};
 }
 
@@ -76,7 +76,7 @@ export async function cancelRegistration(id: string) {
   if (!before) return { error: "Registration not found" };
   if (before.status !== "waitlist") await freeSeat(before.eventId);
 
-  revalidatePath("/admin/events", "layout");
+  revalidatePath("/admin", "layout");
   return {};
 }
 
@@ -90,7 +90,7 @@ export async function setEventStatus(id: string, status: unknown) {
   if (!(await EventModel.findByIdAndUpdate(id, { status: next }))) {
     return { error: "Event not found" };
   }
-  revalidatePath("/admin/events", "layout");
+  revalidatePath("/admin", "layout");
   return {};
 }
 
@@ -108,6 +108,6 @@ export async function saveRegistrationForm(id: string, input: unknown) {
   if (!(await EventModel.findByIdAndUpdate(id, { registrationForm }))) {
     return { error: "Event not found" };
   }
-  revalidatePath("/admin/events", "layout");
+  revalidatePath("/admin", "layout");
   return {};
 }

@@ -140,6 +140,37 @@ export async function freeSeat(eventId: Id) {
   await fillSeats(eventId);
 }
 
+/** How many registrations each event has in each status, keyed by event id. */
+export async function countRegistrationsByEvent() {
+  await requireAdmin();
+  await connectDb();
+  const groups = await RegistrationModel.aggregate<{
+    _id: { eventId: Types.ObjectId; status: RegistrationStatus };
+    count: number;
+  }>([
+    {
+      $group: {
+        _id: { eventId: "$eventId", status: "$status" },
+        count: { $sum: 1 },
+      },
+    },
+  ]);
+
+  const counts = new Map<string, Record<RegistrationStatus, number>>();
+  for (const { _id, count } of groups) {
+    const key = String(_id.eventId);
+    const entry = counts.get(key) ?? {
+      confirmed: 0,
+      pending: 0,
+      waitlist: 0,
+      cancelled: 0,
+    };
+    entry[_id.status] = count;
+    counts.set(key, entry);
+  }
+  return counts;
+}
+
 export async function listRegistrations(eventId: string) {
   await requireAdmin();
   await connectDb();

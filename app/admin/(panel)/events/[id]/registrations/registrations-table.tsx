@@ -1,0 +1,254 @@
+"use client";
+
+import {
+  columnFilteringFeature,
+  createColumnHelper,
+  createFilteredRowModel,
+  filterFn_equalsString,
+  filterFn_includesString,
+  globalFilteringFeature,
+  tableFeatures,
+  useTable,
+} from "@tanstack/react-table";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  type RegistrationStatus,
+  registrationStatuses,
+} from "@/lib/registration-form";
+import { RegistrationActions } from "./registration-actions";
+
+export type RegistrationRow = {
+  id: string;
+  name: string;
+  its: string;
+  phone: string;
+  email: string;
+  status: RegistrationStatus;
+  registeredAt: string;
+  answers: { questionId: string; question: string; answer: string }[];
+};
+
+const statuses = {
+  confirmed: { label: "Confirmed", variant: "default" },
+  pending: { label: "Needs approval", variant: "secondary" },
+  waitlist: { label: "Waitlist", variant: "outline" },
+  cancelled: { label: "Cancelled", variant: "destructive" },
+} as const;
+
+const features = tableFeatures({
+  columnFilteringFeature,
+  globalFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+  filterFns: {
+    includesString: filterFn_includesString,
+    equalsString: filterFn_equalsString,
+  },
+});
+
+const helper = createColumnHelper<typeof features, RegistrationRow>();
+
+const columns = helper.columns([
+  helper.accessor("name", {
+    header: "Name",
+    cell: ({ row }) => (
+      <div className="whitespace-normal">
+        {row.original.name}
+        {row.original.answers.length > 0 && (
+          <details className="text-muted-foreground">
+            <summary className="cursor-pointer">Answers</summary>
+            <dl className="flex flex-col gap-1 pt-1">
+              {row.original.answers.map((answer) => (
+                <div key={answer.questionId}>
+                  <dt className="font-medium">{answer.question}</dt>
+                  <dd className="whitespace-pre-wrap">{answer.answer}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        )}
+      </div>
+    ),
+  }),
+  helper.accessor("its", { header: "ITS" }),
+  helper.accessor((row) => `${row.phone} ${row.email}`, {
+    id: "contact",
+    header: "Contact",
+    cell: ({ row }) => (
+      <>
+        {row.original.phone}
+        <br />
+        {row.original.email}
+      </>
+    ),
+  }),
+  helper.accessor("status", {
+    header: "Status",
+    filterFn: "equalsString",
+    cell: ({ row }) => (
+      <Badge variant={statuses[row.original.status].variant}>
+        {statuses[row.original.status].label}
+      </Badge>
+    ),
+  }),
+  helper.display({
+    id: "actions",
+    cell: ({ row }) => (
+      <RegistrationActions
+        id={row.original.id}
+        name={row.original.name}
+        status={row.original.status}
+      />
+    ),
+  }),
+]);
+
+export function RegistrationsTable({
+  rows,
+  questions,
+  fileName,
+}: {
+  rows: RegistrationRow[];
+  /** One Excel column each. */
+  questions: { id: string; label: string }[];
+  fileName: string;
+}) {
+  const table = useTable({
+    features,
+    columns,
+    data: rows,
+    getRowId: (row) => row.id,
+    globalFilterFn: "includesString",
+    // Search looks at who the person is, not their status.
+    getColumnCanGlobalFilter: (column) =>
+      ["name", "its", "contact"].includes(column.id),
+  });
+  const shown = table.getRowModel().rows;
+  const statusColumn = table.getColumn("status");
+
+  async function exportShown() {
+    try {
+      // Loaded on demand so the page does not carry it.
+      const { default: writeExcelFile } = await import(
+        "write-excel-file/browser"
+      );
+      const header = [
+        "Name",
+        "ITS number",
+        "Phone",
+        "Email",
+        "Status",
+        "Registered",
+        ...questions.map((question) => question.label),
+      ];
+      // Every value is written as text, so Excel keeps numbers as typed and
+      // never runs a visitor's input as a formula.
+      const body = shown.map(({ original }) => [
+        original.name,
+        original.its,
+        original.phone,
+        original.email,
+        statuses[original.status].label,
+        original.registeredAt,
+        ...questions.map(
+          (question) =>
+            original.answers.find((a) => a.questionId === question.id)
+              ?.answer ?? "",
+        ),
+      ]);
+      await writeExcelFile(
+        [
+          header.map((value) => ({ value, fontWeight: "bold" as const })),
+          ...body,
+        ],
+        { columns: header.map(() => ({ width: 24 })), stickyRowsCount: 1 },
+      ).toFile(`${fileName}.xlsx`);
+    } catch {
+      toast.error("Could not create the Excel file");
+    }
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        <Input
+          type="search"
+          aria-label="Search registrations"
+          placeholder="Search name, ITS, phone or email"
+          className="max-w-xs"
+          value={String(table.state.globalFilter ?? "")}
+          onChange={(e) => table.setGlobalFilter(e.target.value)}
+        />
+        <NativeSelect
+          aria-label="Filter by status"
+          value={String(statusColumn?.getFilterValue() ?? "")}
+          onChange={(e) => statusColumn?.setFilterValue(e.target.value)}
+        >
+          <NativeSelectOption value="">All statuses</NativeSelectOption>
+          {registrationStatuses.map((status) => (
+            <NativeSelectOption key={status} value={status}>
+              {statuses[status].label}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <Button
+          variant="outline"
+          className="ml-auto"
+          disabled={shown.length === 0}
+          onClick={exportShown}
+        >
+          Export {shown.length} to Excel
+        </Button>
+      </div>
+
+      <Table>
+        <TableHeader>
+          {table.getHeaderGroups().map((group) => (
+            <TableRow key={group.id}>
+              {group.headers.map((header) => (
+                <TableHead key={header.id}>
+                  {header.isPlaceholder ? null : (
+                    <table.FlexRender header={header} />
+                  )}
+                </TableHead>
+              ))}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {shown.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={columns.length}>
+                No matching registrations.
+              </TableCell>
+            </TableRow>
+          ) : (
+            shown.map((row) => (
+              <TableRow key={row.id}>
+                {row.getAllCells().map((cell) => (
+                  <TableCell key={cell.id}>
+                    <table.FlexRender cell={cell} />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+    </>
+  );
+}
