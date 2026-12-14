@@ -1,0 +1,24 @@
+import "server-only";
+import mongoose, { type InferSchemaType, type Model } from "mongoose";
+import { eventStatuses } from "@/lib/event-schema";
+
+const schema = new mongoose.Schema(
+  {
+    title: { type: String, required: true },
+    description: { type: String, default: "" },
+    venue: { type: String, required: true },
+    startsAt: { type: Date, required: true },
+    endsAt: { type: Date, default: null },
+    status: {
+      type: String,
+      enum: eventStatuses,
+      default: "draft",
+      required: true,
+    },
+  },
+  { timestamps: true },
+);
+
+export const EventModel =
+  (mongoose.models.Event as Model<InferSchemaType<typeof schema>>) ??
+  mongoose.model("Event", schema);
