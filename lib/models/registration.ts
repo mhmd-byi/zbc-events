@@ -37,6 +37,8 @@ const schema = new mongoose.Schema(
     paymentRef: { type: String, default: "" },
     // When they arrived at the event.
     checkedInAt: { type: Date, default: null },
+    // Set without saying which answer is theirs.
+    gaveFeedback: { type: Boolean, default: false },
     // Registered by the organizer at the door.
     walkIn: { type: Boolean, default: false },
   },

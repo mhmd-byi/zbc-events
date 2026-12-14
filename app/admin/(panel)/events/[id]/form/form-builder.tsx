@@ -14,11 +14,13 @@ import {
   describeFormIssue,
   newId,
   type Question,
+  questionTypes,
   type RegistrationForm,
   registrationFormSchema,
   type Section,
 } from "@/lib/registration-form";
 import { saveRegistrationForm } from "../../actions";
+import { saveFeedbackForm } from "../feedback/actions";
 import { QuestionEditor } from "./question-editor";
 
 function newQuestion(): Question {
@@ -42,10 +44,17 @@ function swap<T>(list: T[], a: number, b: number) {
 export function FormBuilder({
   eventId,
   defaultValues,
+  kind = "registration",
 }: {
   eventId: string;
   defaultValues: RegistrationForm;
+  kind?: "registration" | "feedback";
 }) {
+  const feedback = kind === "feedback";
+  // Feedback is anonymous by default, so it takes no files.
+  const types = feedback
+    ? questionTypes.filter((type) => type !== "file")
+    : questionTypes;
   const [preview, setPreview] = useState(false);
   const form = useForm({
     defaultValues,
@@ -54,7 +63,8 @@ export function FormBuilder({
       if (!parsed.success) {
         return void toast.error(describeFormIssue(parsed.error.issues[0]));
       }
-      const result = await saveRegistrationForm(eventId, parsed.data);
+      const save = feedback ? saveFeedbackForm : saveRegistrationForm;
+      const result = await save(eventId, parsed.data);
       if (result.error) return void toast.error(result.error);
       toast.success("Form saved");
     },
@@ -90,6 +100,8 @@ export function FormBuilder({
               <Card>
                 <CardContent>
                   <RegistrationFormView
+                    fixed={!feedback}
+                    submitLabel={feedback ? "Send feedback" : "Register"}
                     definition={cleanForm(values)}
                     onSubmit={() => {
                       toast.success("Preview only. Nothing was saved.");
@@ -180,7 +192,7 @@ export function FormBuilder({
                       )}
                     </div>
 
-                    {s === 0 && (
+                    {s === 0 && !feedback && (
                       <p className="text-sm text-muted-foreground">
                         Name, phone number, ITS number and email are always
                         asked first.
@@ -190,6 +202,7 @@ export function FormBuilder({
                     {questions.map((question, q) => (
                       <QuestionEditor
                         key={question.id}
+                        types={types}
                         question={question}
                         sources={conditionSources(values, question.id)}
                         onChange={(next) =>

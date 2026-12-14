@@ -14,11 +14,11 @@ import {
   newId,
   type Question,
   questionTypeLabels,
-  questionTypes,
   type QuestionType,
 } from "@/lib/registration-form";
 
 export function QuestionEditor({
+  types,
   question,
   sources,
   onChange,
@@ -26,6 +26,8 @@ export function QuestionEditor({
   onMoveDown,
   onRemove,
 }: {
+  /** The kinds of question this form allows. */
+  types: QuestionType[];
   question: Question;
   /** Earlier questions this one can be made conditional on. */
   sources: Question[];
@@ -67,7 +69,7 @@ export function QuestionEditor({
               });
             }}
           >
-            {questionTypes.map((type) => (
+            {types.map((type) => (
               <NativeSelectOption key={type} value={type}>
                 {questionTypeLabels[type]}
               </NativeSelectOption>

@@ -65,6 +65,35 @@ export function newId() {
   return `i${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/** What a feedback form asks until the organizer changes it. */
+export function defaultFeedbackForm(): RegistrationForm {
+  const question = { options: [], ratingMax: 5, showIf: null };
+  return {
+    sections: [
+      {
+        id: "s1",
+        title: "",
+        questions: [
+          {
+            ...question,
+            id: "rating",
+            type: "rating",
+            label: "How would you rate the event overall?",
+            required: true,
+          },
+          {
+            ...question,
+            id: "comments",
+            type: "paragraph",
+            label: "Comments or suggestions",
+            required: false,
+          },
+        ],
+      },
+    ],
+  };
+}
+
 export function emptyForm(): RegistrationForm {
   return { sections: [{ id: "s1", title: "", questions: [] }] };
 }

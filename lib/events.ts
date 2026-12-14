@@ -4,7 +4,11 @@ import { connection } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { connectDb } from "@/lib/db";
 import { EventModel } from "@/lib/models/event";
-import { emptyForm, type RegistrationForm } from "@/lib/registration-form";
+import {
+  defaultFeedbackForm,
+  emptyForm,
+  type RegistrationForm,
+} from "@/lib/registration-form";
 
 type EventDoc = InferSchemaType<typeof EventModel.schema> & {
   _id: Types.ObjectId;
@@ -36,6 +40,11 @@ function toEvent(doc: EventDoc) {
         postedAt: a.postedAt,
       }))
       .reverse(),
+    feedbackForm:
+      (doc.feedbackForm as RegistrationForm | null | undefined) ??
+      defaultFeedbackForm(),
+    feedbackOpen: doc.feedbackOpen ?? false,
+    feedbackNames: doc.feedbackNames ?? false,
     status: doc.status,
   };
 }

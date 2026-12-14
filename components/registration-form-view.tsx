@@ -49,9 +49,14 @@ export function RegistrationFormView({
   definition,
   onSubmit,
   submitLabel = "Register",
+  busyLabel = "Registering…",
+  fixed = true,
 }: {
   definition: RegistrationForm;
   submitLabel?: string;
+  busyLabel?: string;
+  /** Ask for name, phone, ITS and email first. Feedback does not. */
+  fixed?: boolean;
   /** Gets the answers as JSON in "values", and each file as "file:<id>". */
   onSubmit: (submission: FormData) => void | Promise<void>;
 }) {
@@ -125,7 +130,7 @@ export function RegistrationFormView({
         function next(event: FormEvent) {
           event.preventDefault();
           const found: Record<string, string> = {};
-          if (index === 0) {
+          if (fixed && index === 0) {
             for (const { name } of fixedFields) {
               const error = fixedFieldError(name, values[name]);
               if (error) found[name] = error;
@@ -152,7 +157,8 @@ export function RegistrationFormView({
               {section.title && (
                 <h2 className="text-lg font-semibold">{section.title}</h2>
               )}
-              {index === 0 &&
+              {fixed &&
+                index === 0 &&
                 fixedFields.map(({ name, label, type, autoComplete }) => (
                   <form.Field key={name} name={name}>
                     {(field) => (
@@ -205,7 +211,7 @@ export function RegistrationFormView({
                   {(isSubmitting) => (
                     <Button type="submit" size="lg" disabled={isSubmitting}>
                       {isSubmitting
-                        ? "Registering…"
+                        ? busyLabel
                         : last
                           ? submitLabel
                           : "Next"}

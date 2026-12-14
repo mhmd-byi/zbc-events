@@ -25,6 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { downloadExcel } from "@/lib/download-excel";
 import {
   type RegistrationStatus,
   registrationStatuses,
@@ -197,10 +198,6 @@ export function RegistrationsTable({
 
   async function exportShown() {
     try {
-      // Loaded on demand so the page does not carry it.
-      const { default: writeExcelFile } = await import(
-        "write-excel-file/browser"
-      );
       const header = [
         "Name",
         "ITS number",
@@ -214,8 +211,6 @@ export function RegistrationsTable({
         "UPI reference",
         ...questions.map((question) => question.label),
       ];
-      // Every value is written as text, so Excel keeps numbers as typed and
-      // never runs a visitor's input as a formula.
       const body = shown.map(({ original }) => [
         original.name,
         original.its,
@@ -233,13 +228,7 @@ export function RegistrationsTable({
               ?.answer ?? "",
         ),
       ]);
-      await writeExcelFile(
-        [
-          header.map((value) => ({ value, fontWeight: "bold" as const })),
-          ...body,
-        ],
-        { columns: header.map(() => ({ width: 24 })), stickyRowsCount: 1 },
-      ).toFile(`${fileName}.xlsx`);
+      await downloadExcel(fileName, header, body);
     } catch {
       toast.error("Could not create the Excel file");
     }

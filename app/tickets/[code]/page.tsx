@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { Suspense } from "react";
 import { Logo } from "@/components/logo";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatIst } from "@/lib/datetime";
 import type { RegistrationStatus } from "@/lib/registration-form";
@@ -49,6 +50,11 @@ async function Ticket({ code }: { code: string }) {
   if (!ticket) notFound();
 
   const { event, status, checkedInAt, amountDue, paymentRef } = ticket;
+  const feedbackOpen =
+    !!checkedInAt &&
+    status !== "cancelled" &&
+    event.status === "published" &&
+    event.feedbackOpen;
   const cancelled = event.status === "cancelled";
   // Without a UPI ID, say only that the organizers still need to confirm.
   const owes =
@@ -117,6 +123,19 @@ async function Ticket({ code }: { code: string }) {
           {checkedInAt && (
             <p className="font-medium">Checked in {formatIst(checkedInAt)}</p>
           )}
+          {feedbackOpen &&
+            (ticket.gaveFeedback ? (
+              <p className="text-muted-foreground">
+                Thank you for your feedback.
+              </p>
+            ) : (
+              <Link
+                href={`/tickets/${code}/feedback`}
+                className={buttonVariants({ size: "lg" })}
+              >
+                Give feedback
+              </Link>
+            ))}
         </CardContent>
       </Card>
       <p className="text-center text-sm text-muted-foreground">

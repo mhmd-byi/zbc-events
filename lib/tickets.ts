@@ -94,6 +94,7 @@ export async function getTicket(code: string) {
     checkedInAt: registration.checkedInAt ?? null,
     amountDue: registration.amountDue ?? 0,
     paymentRef: registration.paymentRef ?? "",
+    gaveFeedback: registration.gaveFeedback ?? false,
     event,
   };
 }

@@ -28,6 +28,10 @@ const schema = new mongoose.Schema(
         postedAt: { type: Date, default: Date.now },
       },
     ],
+    // Validated like the registration form. null means the starting form.
+    feedbackForm: { type: mongoose.Schema.Types.Mixed, default: null },
+    feedbackOpen: { type: Boolean, default: false },
+    feedbackNames: { type: Boolean, default: false },
     status: {
       type: String,
       enum: eventStatuses,

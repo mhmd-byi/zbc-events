@@ -50,6 +50,11 @@ const templates = {
     text: "This event is coming up. Show the QR code on your ticket at the entrance.",
     link: "ticket",
   },
+  feedback: {
+    subject: "Tell us how it went",
+    text: "Thank you for coming. Please share your feedback, it takes a minute.",
+    link: "feedback",
+  },
 } as const;
 
 type Template = keyof typeof templates;
@@ -79,6 +84,12 @@ function compose(
   if (fee && ["cancelled", "rejected", "eventCancelled"].includes(template)) {
     paragraphs.push("If you have paid, contact the organizers for a refund.");
   }
+  const ticket = `/tickets/${ticketCode(String(registration._id))}`;
+  const links = {
+    ticket: { label: "Your ticket", path: ticket },
+    feedback: { label: "Give feedback", path: `${ticket}/feedback` },
+    event: { label: "Event page", path: `/events/${event._id}` },
+  };
   return buildEmail(
     registration.email,
     `${subject}: ${event.title}`,
@@ -87,12 +98,7 @@ function compose(
       ...paragraphs,
       `${event.title}\n${formatIst(event.startsAt)}\n${event.venue}`,
     ],
-    link === "ticket"
-      ? {
-          label: "Your ticket",
-          path: `/tickets/${ticketCode(String(registration._id))}`,
-        }
-      : { label: "Event page", path: `/events/${event._id}` },
+    links[link],
   );
 }
 
@@ -135,21 +141,25 @@ export function notify(
   });
 }
 
-/**
- * A reminder goes to confirmed people who have not arrived, a cancellation to
- * everyone still registered. The caller checks that the organizer is signed in.
- */
+/** Who each group email goes to. */
+const audiences = {
+  reminder: { status: "confirmed" as const, checkedInAt: null },
+  eventCancelled: { status: { $ne: "cancelled" as const } },
+  feedback: {
+    status: { $ne: "cancelled" as const },
+    checkedInAt: { $ne: null },
+    gaveFeedback: { $ne: true },
+  },
+};
+
+/** The caller checks that the organizer is signed in. */
 export async function emailEveryone(
-  kind: "reminder" | "eventCancelled",
+  kind: keyof typeof audiences,
   eventId: string,
 ) {
   const event = await EventModel.findById(eventId).lean();
   const registrations = event
-    ? await RegistrationModel.find(
-        kind === "reminder"
-          ? { eventId, status: "confirmed", checkedInAt: null }
-          : { eventId, status: { $ne: "cancelled" } },
-      ).lean()
+    ? await RegistrationModel.find({ eventId, ...audiences[kind] }).lean()
     : [];
 
   return sendEmails(
