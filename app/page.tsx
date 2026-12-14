@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/logo";
@@ -54,10 +55,21 @@ function EventCards({
   return events.map((event) => (
     <Link key={event.id} href={`/events/${event.id}`}>
       <Card className="hover:bg-muted">
+        {event.banner && (
+          <Image
+            src={`/banners/${event.banner}`}
+            alt=""
+            width={1600}
+            height={900}
+            unoptimized
+            className="aspect-[2/1] w-full object-cover"
+          />
+        )}
         <CardHeader>
           <CardTitle>{event.title}</CardTitle>
           <CardDescription>
             {formatIst(event.startsAt)} · {event.venue}
+            {event.fee && ` · ₹${event.fee}`}
           </CardDescription>
         </CardHeader>
       </Card>

@@ -39,6 +39,14 @@ async function Registrations({ id }: { id: string }) {
     }
   }
 
+  // A reference number used twice may be one payment claimed by two people.
+  const uses = new Map<string, number>();
+  for (const { paymentRef, status } of registrations) {
+    if (paymentRef && status !== "cancelled") {
+      uses.set(paymentRef, (uses.get(paymentRef) ?? 0) + 1);
+    }
+  }
+
   return (
     <>
       <div className="flex flex-col gap-1">
@@ -78,6 +86,7 @@ async function Registrations({ id }: { id: string }) {
               ...registration,
               registeredAt: formatIst(createdAt),
               checkedInAt: checkedInAt ? formatIst(checkedInAt) : "",
+              sharedRef: (uses.get(registration.paymentRef) ?? 0) > 1,
             }),
           )}
           questions={Array.from(questions, ([id, label]) => ({ id, label }))}

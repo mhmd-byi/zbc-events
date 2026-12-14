@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { toIstInput } from "@/lib/datetime";
 import { getEvent } from "@/lib/events";
 import { EventForm } from "../event-form";
+import { BannerField } from "./banner-field";
 import { StatusBadge } from "../status-badge";
 import { StatusButton } from "./status-button";
 
@@ -69,6 +70,7 @@ async function EditEvent({ id }: { id: string }) {
           <StatusButton id={event.id} status={event.status} />
         </div>
       </div>
+      <BannerField eventId={event.id} banner={event.banner} />
       <EventForm
         key={event.id}
         id={event.id}
@@ -83,6 +85,8 @@ async function EditEvent({ id }: { id: string }) {
             ? toIstInput(event.registrationClosesAt)
             : "",
           requiresApproval: event.requiresApproval,
+          fee: event.fee?.toString() ?? "",
+          upiId: event.upiId,
         }}
       />
     </>

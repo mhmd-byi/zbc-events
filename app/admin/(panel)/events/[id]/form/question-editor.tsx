@@ -121,6 +121,12 @@ export function QuestionEditor({
           </div>
         )}
 
+        {question.type === "file" && (
+          <p className="text-sm text-muted-foreground">
+            They attach a PDF or photo, up to 4 MB.
+          </p>
+        )}
+
         {question.type === "rating" && (
           <Field orientation="horizontal">
             <FieldLabel htmlFor={`${id}-max`}>Highest rating</FieldLabel>

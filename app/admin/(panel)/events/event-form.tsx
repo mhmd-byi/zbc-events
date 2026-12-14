@@ -29,6 +29,12 @@ const fields = [
     label: "Registration closes (blank: when the event starts)",
     type: "datetime-local",
   },
+  { name: "fee", label: "Fee per person in ₹ (blank: free)", type: "number" },
+  {
+    name: "upiId",
+    label: "UPI ID that receives the fee (paid events only)",
+    type: "text",
+  },
 ] as const;
 
 const emptyEvent: EventInput = {
@@ -40,6 +46,8 @@ const emptyEvent: EventInput = {
   capacity: "",
   closesAt: "",
   requiresApproval: false,
+  fee: "",
+  upiId: "",
 };
 
 export function EventForm({

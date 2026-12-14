@@ -37,6 +37,11 @@ async function WalkIn({ id }: { id: string }) {
       {event.status === "published" ? (
         <Card>
           <CardContent className="flex flex-col gap-4">
+            {event.fee && (
+              <p className="font-medium">
+                Collect ₹{event.fee} before you add them.
+              </p>
+            )}
             <WalkInForm
               eventId={event.id}
               definition={event.registrationForm}

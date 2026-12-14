@@ -21,6 +21,8 @@ const schema = new mongoose.Schema(
         questionId: String,
         question: String,
         answer: mongoose.Schema.Types.Mixed,
+        // Where an attached file is stored. The answer holds its name.
+        fileKey: String,
       },
     ],
     status: {
@@ -29,6 +31,10 @@ const schema = new mongoose.Schema(
       default: "waitlist",
       required: true,
     },
+    // The fee in rupees when they registered. 0 for a free event.
+    amountDue: { type: Number, default: 0 },
+    // The UPI reference number they entered after paying.
+    paymentRef: { type: String, default: "" },
     // When they arrived at the event.
     checkedInAt: { type: Date, default: null },
     // Registered by the organizer at the door.

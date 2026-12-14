@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { formatIst } from "@/lib/datetime";
 import { connectDb } from "@/lib/db";
+import { MAX_TOTAL_BYTES } from "@/lib/files";
 import { EventModel } from "@/lib/models/event";
 import { RegistrationModel } from "@/lib/models/registration";
 import { notify } from "@/lib/notifications";
@@ -17,6 +18,12 @@ import {
   type RegistrationStatus,
   visibleQuestionIds,
 } from "@/lib/registration-form";
+import {
+  deleteFiles,
+  putFile,
+  readUpload,
+  type StoredFile,
+} from "@/lib/storage";
 import { ticketCode } from "@/lib/tickets";
 
 type Id = string | Types.ObjectId;
@@ -37,10 +44,29 @@ type EventForm = { registrationForm?: unknown };
 const formOf = (event: EventForm) =>
   (event.registrationForm as RegistrationForm | null) ?? emptyForm();
 
-/** Checks a filled-in form. It comes from a browser, so nothing is trusted. */
-function readSubmission(input: unknown, form: RegistrationForm) {
-  const parsed = submissionSchema.safeParse(input);
-  if (!parsed.success) return { error: "Some answers could not be read" };
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Checks a filled-in form: the typed answers as JSON, plus any attached files.
+ * It comes from a browser, so nothing is trusted.
+ */
+async function readSubmission(
+  data: unknown,
+  form: RegistrationForm,
+  eventId: string,
+) {
+  const unreadable = "Some answers could not be read";
+  if (!(data instanceof FormData)) return { error: unreadable };
+  const parsed = submissionSchema.safeParse(
+    parseJson(String(data.get("values"))),
+  );
+  if (!parsed.success) return { error: unreadable };
   const values = parsed.data;
 
   for (const { name, label } of fixedFields) {
@@ -50,12 +76,34 @@ function readSubmission(input: unknown, form: RegistrationForm) {
 
   const visible = visibleQuestionIds(form, values.answers);
   const answers = [];
+  const files: StoredFile[] = [];
+  let totalBytes = 0;
   for (const question of allQuestions(form)) {
     if (!visible.has(question.id)) continue;
     const answer = values.answers[question.id] ?? "";
     const problem = answerError(question, answer);
     if (problem) return { error: `${question.label}: ${problem}` };
     if (answer.length === 0) continue;
+
+    if (question.type === "file") {
+      const upload = await readUpload(data.get(`file:${question.id}`));
+      if (!upload.bytes) {
+        return { error: `${question.label}: ${upload.error}` };
+      }
+      totalBytes += upload.bytes.length;
+      if (totalBytes > MAX_TOTAL_BYTES) {
+        return { error: "The files are too large together" };
+      }
+      const key = `uploads/${eventId}/${upload.fileName}`;
+      files.push({ key, bytes: upload.bytes, type: upload.type });
+      answers.push({
+        questionId: question.id,
+        question: question.label,
+        answer: upload.name,
+        fileKey: key,
+      });
+      continue;
+    }
 
     const text = (value: string) =>
       question.options.find((o) => o.id === value)?.label ?? value.trim();
@@ -74,11 +122,38 @@ function readSubmission(input: unknown, form: RegistrationForm) {
       email: values.email.trim().toLowerCase(),
       answers,
     },
+    files,
   };
 }
 
 const isDuplicate = (error: unknown) =>
   (error as { code?: number }).code === 11000;
+
+/** Saves the attached files. Returns false, keeping none, if that fails. */
+async function storeFiles(files: StoredFile[]) {
+  try {
+    for (const file of files) await putFile(file);
+    return true;
+  } catch (error) {
+    console.error(error);
+    await deleteFiles(files.map((file) => file.key));
+    return false;
+  }
+}
+
+const uploadFailed = {
+  error: "Your file could not be uploaded. Please try again.",
+};
+
+/** A cancelled registration makes way for a new one with the same ITS. */
+async function removeCancelled(eventId: string, its: string) {
+  const old = await RegistrationModel.findOneAndDelete({
+    eventId,
+    its,
+    status: "cancelled",
+  }).lean();
+  if (old) await deleteFiles(old.answers.map((answer) => answer.fileKey));
+}
 
 /** Open to visitors. */
 export async function registerForEvent(
@@ -96,25 +171,37 @@ export async function registerForEvent(
     return { error: "Registration has closed" };
   }
 
-  const submission = readSubmission(input, formOf(event));
+  const submission = await readSubmission(input, formOf(event), eventId);
   if (!submission.fields) return { error: submission.error };
-  const { fields } = submission;
+  const { fields, files } = submission;
+  const taken = {
+    error: "This ITS number is already registered for this event",
+  };
 
   // The unique index must exist before the very first insert relies on it.
   await RegistrationModel.init();
-  await RegistrationModel.deleteOne({
+  // Looked up first, so files are not stored for someone already registered.
+  const registered = await RegistrationModel.exists({
     eventId,
     its: fields.its,
-    status: "cancelled",
+    status: { $ne: "cancelled" },
   });
+  if (registered) return taken;
+  if (!(await storeFiles(files))) return uploadFailed;
+  await removeCancelled(eventId, fields.its);
 
   let id: Types.ObjectId;
   try {
-    const created = await RegistrationModel.create({ ...fields, eventId });
+    const created = await RegistrationModel.create({
+      ...fields,
+      eventId,
+      amountDue: event.fee ?? 0,
+    });
     id = created._id;
   } catch (error) {
+    await deleteFiles(files.map((file) => file.key));
     if (!isDuplicate(error)) throw error;
-    return { error: "This ITS number is already registered for this event" };
+    return taken;
   }
 
   await fillSeats(eventId, id);
@@ -137,9 +224,9 @@ export async function registerWalkIn(
   }).lean();
   if (!event) return { error: "Walk-ins need a published event" };
 
-  const submission = readSubmission(input, formOf(event));
+  const submission = await readSubmission(input, formOf(event), eventId);
   if (!submission.fields) return { error: submission.error };
-  const { fields } = submission;
+  const { fields, files } = submission;
   const taken = {
     error:
       "This ITS number is already registered. Search for it on the check-in page.",
@@ -156,17 +243,21 @@ export async function registerWalkIn(
   if (!letIn && capacity != null && (seatsTaken ?? 0) >= capacity) {
     return { full: `All ${capacity} seats are taken.` };
   }
-  if (existing) await RegistrationModel.deleteOne({ _id: existing._id });
+  if (!(await storeFiles(files))) return uploadFailed;
+  await removeCancelled(eventId, fields.its);
 
   try {
+    // The organizer collects any fee at the door.
     await RegistrationModel.create({
       ...fields,
       eventId,
+      amountDue: event.fee ?? 0,
       status: "confirmed",
       walkIn: true,
       checkedInAt: new Date(),
     });
   } catch (error) {
+    await deleteFiles(files.map((file) => file.key));
     if (!isDuplicate(error)) throw error;
     return taken;
   }
@@ -218,13 +309,15 @@ export async function checkIn(
     };
   }
   if (status !== "confirmed" && !letIn) {
+    const fee = registration.amountDue ? `₹${registration.amountDue}` : "";
+    const waiting = fee
+      ? `${name}'s payment of ${fee} is not confirmed.`
+      : `${name} is still waiting for approval.`;
+    const unseated = `${name} is on the waitlist and has no seat.${fee && ` The fee is ${fee}.`}`;
     return {
       outcome: "ask",
       registrationId,
-      message:
-        status === "pending"
-          ? `${name} is still waiting for approval.`
-          : `${name} is on the waitlist and has no seat.`,
+      message: status === "pending" ? waiting : unseated,
     };
   }
 
@@ -252,11 +345,13 @@ function releaseSeat(eventId: Id) {
 
 /**
  * Gives free seats to the people who have waited longest. Every registration
- * starts on the waitlist and gets its seat here. Those who become confirmed are
- * emailed, except registering, who gets the registration email instead.
+ * starts on the waitlist and gets its seat here. Those who owe a fee or need
+ * approval become pending. Everyone seated is emailed if there is something for
+ * them to know, except registering, who gets the registration email instead.
  */
 export async function fillSeats(eventId: Id, registering?: Id) {
   const confirmed: Types.ObjectId[] = [];
+  const toPay: Types.ObjectId[] = [];
   while (await RegistrationModel.exists({ eventId, status: "waitlist" })) {
     // Taking the seat and checking the limit is one database operation, so
     // simultaneous registrations cannot go over it.
@@ -272,19 +367,29 @@ export async function fillSeats(eventId: Id, registering?: Id) {
     );
     if (!event) break;
 
-    const next = await RegistrationModel.findOneAndUpdate(
-      { eventId, status: "waitlist" },
-      { status: event.requiresApproval ? "pending" : "confirmed" },
-      { sort: { createdAt: 1, _id: 1 } },
-    );
+    const next = await RegistrationModel.findOne({
+      eventId,
+      status: "waitlist",
+    })
+      .sort({ createdAt: 1, _id: 1 })
+      .lean();
+    const status =
+      event.requiresApproval || next?.amountDue ? "pending" : "confirmed";
+    const seated =
+      next &&
+      (await RegistrationModel.findOneAndUpdate(
+        { _id: next._id, status: "waitlist" },
+        { status },
+      ));
     // Another request seated them first. Put the seat back and look again.
-    if (!next) await releaseSeat(eventId);
-    else if (!event.requiresApproval) confirmed.push(next._id);
+    if (!seated) await releaseSeat(eventId);
+    else if (status === "confirmed") confirmed.push(seated._id);
+    else if (seated.amountDue) toPay.push(seated._id);
   }
-  notify(
-    "confirmed",
-    confirmed.filter((id) => String(id) !== String(registering)),
-  );
+  const others = (ids: Types.ObjectId[]) =>
+    ids.filter((id) => String(id) !== String(registering));
+  notify("confirmed", others(confirmed));
+  notify("payment", others(toPay));
 }
 
 /** Call after a registration that held a seat is cancelled. */
@@ -348,10 +453,13 @@ export async function listRegistrations(eventId: string) {
     createdAt: doc.createdAt,
     checkedInAt: doc.checkedInAt ?? null,
     walkIn: doc.walkIn ?? false,
-    answers: doc.answers.map(({ questionId, question, answer }) => ({
+    amountDue: doc.amountDue ?? 0,
+    paymentRef: doc.paymentRef ?? "",
+    answers: doc.answers.map(({ questionId, question, answer, fileKey }) => ({
       questionId: String(questionId),
       question: String(question),
       answer: [answer as string | string[]].flat().join(", "),
+      fileKey: fileKey ? String(fileKey) : "",
     })),
   }));
 }

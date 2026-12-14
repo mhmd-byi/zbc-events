@@ -92,6 +92,34 @@ export async function getTicket(code: string) {
     its: registration.its,
     status: registration.status as RegistrationStatus,
     checkedInAt: registration.checkedInAt ?? null,
+    amountDue: registration.amountDue ?? 0,
+    paymentRef: registration.paymentRef ?? "",
     event,
   };
+}
+
+// UPI calls this the UTR or reference number. It is always 12 digits.
+const paymentRefSchema = z.string().trim().regex(/^\d{12}$/);
+
+/** Records what a visitor says they paid. The organizer still has to check it. */
+export async function savePaymentRef(
+  code: string,
+  input: unknown,
+): Promise<{ error?: string }> {
+  const id = readTicketCode(code);
+  const ref = paymentRefSchema.safeParse(input);
+  if (!ref.success) {
+    return { error: "Enter the 12-digit UPI reference number (UTR)" };
+  }
+  const notWaiting = {
+    error: "This registration is not waiting for a payment",
+  };
+  if (!id) return notWaiting;
+
+  await connectDb();
+  const updated = await RegistrationModel.findOneAndUpdate(
+    { _id: id, status: "pending", amountDue: { $gt: 0 } },
+    { paymentRef: ref.data },
+  );
+  return updated ? {} : notWaiting;
 }

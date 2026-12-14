@@ -8,6 +8,7 @@ import { fromIstInput } from "@/lib/datetime";
 import { connectDb } from "@/lib/db";
 import type { SendResult } from "@/lib/email";
 import { eventInputSchema } from "@/lib/event-schema";
+import { imageTypes } from "@/lib/files";
 import { EventModel } from "@/lib/models/event";
 import { RegistrationModel } from "@/lib/models/registration";
 import { emailEveryone, notify } from "@/lib/notifications";
@@ -17,6 +18,7 @@ import {
   registrationFormSchema,
 } from "@/lib/registration-form";
 import { fillSeats, freeSeat } from "@/lib/registrations";
+import { deleteFiles, putFile, readUpload } from "@/lib/storage";
 
 /** Creates an event when id is null, otherwise updates it. */
 export async function saveEvent(id: string | null, input: unknown) {
@@ -26,12 +28,13 @@ export async function saveEvent(id: string | null, input: unknown) {
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   if (id !== null && !isValidObjectId(id)) return { error: "Event not found" };
 
-  const { startsAt, endsAt, capacity, closesAt, ...rest } = parsed.data;
+  const { startsAt, endsAt, capacity, closesAt, fee, ...rest } = parsed.data;
   const data = {
     ...rest,
     startsAt: fromIstInput(startsAt),
     endsAt: endsAt ? fromIstInput(endsAt) : null,
     capacity: capacity ? Number(capacity) : null,
+    fee: fee ? Number(fee) : null,
     registrationClosesAt: closesAt ? fromIstInput(closesAt) : null,
   };
 
@@ -45,6 +48,38 @@ export async function saveEvent(id: string | null, input: unknown) {
     // A raised or removed seat limit lets people off the waitlist.
     await fillSeats(id);
   }
+
+  revalidatePath("/admin", "layout");
+  return {};
+}
+
+/** Replaces the banner with the given image, or removes it when data is null. */
+export async function setBanner(id: string, data: FormData | null) {
+  await requireAdmin();
+  if (!isValidObjectId(id)) return { error: "Event not found" };
+
+  let banner = "";
+  if (data) {
+    const upload = await readUpload(data.get("banner"), imageTypes);
+    if (!upload.bytes) return { error: upload.error };
+    banner = upload.fileName;
+    try {
+      await putFile({
+        key: `banners/${banner}`,
+        bytes: upload.bytes,
+        type: upload.type,
+      });
+    } catch (error) {
+      console.error(error);
+      return { error: "Could not save the image. Check the R2 settings." };
+    }
+  }
+
+  await connectDb();
+  // Returns the event as it was before this change.
+  const before = await EventModel.findByIdAndUpdate(id, { banner });
+  if (!before) return { error: "Event not found" };
+  if (before.banner) await deleteFiles([`banners/${before.banner}`]);
 
   revalidatePath("/admin", "layout");
   return {};

@@ -12,6 +12,11 @@ const schema = new mongoose.Schema(
     capacity: { type: Number, default: null },
     registrationClosesAt: { type: Date, default: null },
     requiresApproval: { type: Boolean, default: false },
+    // Rupees per person, or null when free. Paid to this UPI ID.
+    fee: { type: Number, default: null },
+    upiId: { type: String, default: "" },
+    // File name of the banner image in storage, or "".
+    banner: { type: String, default: "" },
     // Confirmed and pending registrations. Changed only by lib/registrations.ts.
     seatsTaken: { type: Number, default: 0 },
     // Validated by registrationFormSchema before it is saved.

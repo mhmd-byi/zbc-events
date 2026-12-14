@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatIst } from "@/lib/datetime";
 import type { RegistrationStatus } from "@/lib/registration-form";
 import { getTicket } from "@/lib/tickets";
+import { Payment } from "./payment";
 
 const states: Record<RegistrationStatus, { title: string; text: string }> = {
   confirmed: {
@@ -47,11 +48,30 @@ async function Ticket({ code }: { code: string }) {
   const ticket = await getTicket(code);
   if (!ticket) notFound();
 
-  const { event, status, checkedInAt } = ticket;
+  const { event, status, checkedInAt, amountDue, paymentRef } = ticket;
   const cancelled = event.status === "cancelled";
-  const state = cancelled
-    ? { title: "Event cancelled", text: "This event has been cancelled." }
-    : states[status];
+  // Without a UPI ID, say only that the organizers still need to confirm.
+  const owes =
+    !cancelled && status === "pending" && amountDue > 0 && !!event.upiId;
+  let state = states[status];
+  if (cancelled) {
+    state = {
+      title: "Event cancelled",
+      text: amountDue
+        ? "This event has been cancelled. If you have paid, contact the organizers for a refund."
+        : "This event has been cancelled.",
+    };
+  } else if (owes) {
+    state = paymentRef
+      ? {
+          title: "Payment being checked",
+          text: "The organizers will confirm your seat once they find your payment. Your QR code will appear here then.",
+        }
+      : {
+          title: "Pay to confirm your seat",
+          text: "A seat is held for you. Pay by UPI, then enter the reference number below.",
+        };
+  }
   const qr =
     !cancelled && status === "confirmed"
       ? await QRCode.toDataURL(code, { width: 512, margin: 4 })
@@ -73,6 +93,15 @@ async function Ticket({ code }: { code: string }) {
               height={256}
               unoptimized
               className="rounded-lg"
+            />
+          )}
+          {owes && (
+            <Payment
+              code={code}
+              amount={amountDue}
+              upiId={event.upiId}
+              note={event.title}
+              paymentRef={paymentRef}
             />
           )}
           <div>

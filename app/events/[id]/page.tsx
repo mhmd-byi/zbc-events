@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -31,6 +32,17 @@ async function EventDetails({ id }: { id: string }) {
 
   return (
     <>
+      {event.banner && (
+        <Image
+          src={`/banners/${event.banner}`}
+          alt=""
+          width={1600}
+          height={900}
+          unoptimized
+          loading="eager"
+          className="h-auto w-full rounded-xl"
+        />
+      )}
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold">{event.title}</h1>
         <p className="text-muted-foreground">
@@ -39,6 +51,11 @@ async function EventDetails({ id }: { id: string }) {
           {" · "}
           {event.venue}
         </p>
+        {event.fee && (
+          <p className="font-medium">
+            Fee: ₹{event.fee} per person, paid by UPI after you register.
+          </p>
+        )}
         {event.description && (
           <p className="whitespace-pre-wrap">{event.description}</p>
         )}

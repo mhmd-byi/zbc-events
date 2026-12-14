@@ -46,7 +46,17 @@ export type RegistrationRow = {
   /** "" when they have not arrived. */
   checkedInAt: string;
   walkIn: boolean;
-  answers: { questionId: string; question: string; answer: string }[];
+  amountDue: number;
+  paymentRef: string;
+  /** Someone else in this event sent the same reference number. */
+  sharedRef: boolean;
+  answers: {
+    questionId: string;
+    question: string;
+    answer: string;
+    /** "" unless the answer is an attached file. */
+    fileKey: string;
+  }[];
 };
 
 const features = tableFeatures({
@@ -74,7 +84,20 @@ const columns = helper.columns([
               {row.original.answers.map((answer) => (
                 <div key={answer.questionId}>
                   <dt className="font-medium">{answer.question}</dt>
-                  <dd className="whitespace-pre-wrap">{answer.answer}</dd>
+                  <dd className="whitespace-pre-wrap">
+                    {answer.fileKey ? (
+                      <a
+                        href={`/admin/files/${answer.fileKey}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="break-all text-primary underline"
+                      >
+                        {answer.answer}
+                      </a>
+                    ) : (
+                      answer.answer
+                    )}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -109,6 +132,7 @@ const columns = helper.columns([
             .filter(Boolean)
             .join(" · ")}
         </p>
+        <PaymentNote row={row.original} />
       </>
     ),
   }),
@@ -119,10 +143,34 @@ const columns = helper.columns([
         id={row.original.id}
         name={row.original.name}
         status={row.original.status}
+        hasFee={row.original.amountDue > 0}
+        hasReference={!!row.original.paymentRef}
       />
     ),
   }),
 ]);
+
+function PaymentNote({ row }: { row: RegistrationRow }) {
+  if (!row.amountDue) return null;
+  // Walk-ins pay the organizer at the door.
+  const state = row.paymentRef
+    ? `UTR ${row.paymentRef}`
+    : row.walkIn
+      ? "at the door"
+      : row.status === "confirmed"
+        ? "no reference"
+        : "not paid";
+  return (
+    <p className="text-muted-foreground">
+      ₹{row.amountDue} · {state}
+      {row.sharedRef && (
+        <span className="block text-destructive">
+          Same number as another person
+        </span>
+      )}
+    </p>
+  );
+}
 
 export function RegistrationsTable({
   rows,
@@ -162,6 +210,8 @@ export function RegistrationsTable({
         "Registered",
         "Checked in",
         "Walk-in",
+        "Fee",
+        "UPI reference",
         ...questions.map((question) => question.label),
       ];
       // Every value is written as text, so Excel keeps numbers as typed and
@@ -175,6 +225,8 @@ export function RegistrationsTable({
         original.registeredAt,
         original.checkedInAt,
         original.walkIn ? "Yes" : "No",
+        original.amountDue ? String(original.amountDue) : "",
+        original.paymentRef,
         ...questions.map(
           (question) =>
             original.answers.find((a) => a.questionId === question.id)

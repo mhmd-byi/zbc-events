@@ -2,10 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import {
-  RegistrationFormView,
-  type RegistrationValues,
-} from "@/components/registration-form-view";
+import { RegistrationFormView } from "@/components/registration-form-view";
 import { Button } from "@/components/ui/button";
 import type { RegistrationForm } from "@/lib/registration-form";
 import { addWalkIn } from "../check-in/actions";
@@ -21,14 +18,16 @@ export function WalkInForm({
   const [round, setRound] = useState(0);
   const [full, setFull] = useState<{
     message: string;
-    values: RegistrationValues;
+    submission: FormData;
   } | null>(null);
   const [pending, startTransition] = useTransition();
 
-  async function add(values: RegistrationValues, letIn: boolean) {
+  async function add(submission: FormData, letIn: boolean) {
     try {
-      const result = await addWalkIn(eventId, values, letIn);
-      if ("full" in result) return setFull({ message: result.full, values });
+      const result = await addWalkIn(eventId, submission, letIn);
+      if ("full" in result) {
+        return setFull({ message: result.full, submission });
+      }
       if ("error" in result) return void toast.error(result.error);
       toast.success(`${result.name} is registered and checked in`);
       setFull(null);
@@ -44,7 +43,7 @@ export function WalkInForm({
         key={round}
         definition={definition}
         submitLabel="Register and check in"
-        onSubmit={(values) => add(values, false)}
+        onSubmit={(submission) => add(submission, false)}
       />
       {full && (
         <div role="alert" className="flex flex-col gap-3 rounded-lg border p-4">
@@ -52,7 +51,7 @@ export function WalkInForm({
           <div className="flex gap-2">
             <Button
               disabled={pending}
-              onClick={() => startTransition(() => add(full.values, true))}
+              onClick={() => startTransition(() => add(full.submission, true))}
             >
               Let them in
             </Button>

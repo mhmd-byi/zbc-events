@@ -1,9 +1,11 @@
 import { useForm } from "@tanstack/react-form";
 import { type FormEvent, useId, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -17,6 +19,12 @@ import {
 } from "@/components/ui/native-select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  MAX_FILE_BYTES,
+  MAX_TOTAL_BYTES,
+  shrinkImage,
+  uploadTypes,
+} from "@/lib/files";
 import {
   allQuestions,
   answerError,
@@ -44,11 +52,44 @@ export function RegistrationFormView({
 }: {
   definition: RegistrationForm;
   submitLabel?: string;
-  onSubmit: (values: RegistrationValues) => void | Promise<void>;
+  /** Gets the answers as JSON in "values", and each file as "file:<id>". */
+  onSubmit: (submission: FormData) => void | Promise<void>;
 }) {
   const formId = useId();
   const [page, setPage] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [files, setFiles] = useState<Record<string, File>>({});
+
+  /** Keeps the chosen file and returns its name, which is the answer. */
+  async function pickFile(questionId: string, chosen: File | null) {
+    const file = chosen && (await shrinkImage(chosen));
+    const tooLarge = !!file && file.size > MAX_FILE_BYTES;
+    setErrors((current) => ({
+      ...current,
+      [questionId]: tooLarge ? "Choose a file up to 4 MB" : "",
+    }));
+    const kept = tooLarge ? null : file;
+    setFiles((current) => {
+      const next = { ...current };
+      if (kept) next[questionId] = kept;
+      else delete next[questionId];
+      return next;
+    });
+    return kept?.name ?? "";
+  }
+
+  function submit(values: RegistrationValues) {
+    const visible = visibleQuestionIds(definition, values.answers);
+    const attached = Object.entries(files).filter(([id]) => visible.has(id));
+    const total = attached.reduce((sum, [, file]) => sum + file.size, 0);
+    if (total > MAX_TOTAL_BYTES) {
+      return void toast.error("The files are too large together");
+    }
+    const data = new FormData();
+    data.set("values", JSON.stringify(values));
+    for (const [id, file] of attached) data.set(`file:${id}`, file);
+    return onSubmit(data);
+  }
   const defaultValues: RegistrationValues = {
     name: "",
     phone: "",
@@ -63,7 +104,7 @@ export function RegistrationFormView({
   };
   const form = useForm({
     defaultValues,
-    onSubmit: ({ value }) => onSubmit(value),
+    onSubmit: ({ value }) => submit(value),
   });
 
   return (
@@ -141,6 +182,9 @@ export function RegistrationFormView({
                       question={question}
                       value={field.state.value}
                       onChange={field.handleChange}
+                      onFile={async (file) =>
+                        field.handleChange(await pickFile(question.id, file))
+                      }
                       error={errors[question.id]}
                     />
                   )}
@@ -190,12 +234,14 @@ function QuestionField({
   question,
   value,
   onChange,
+  onFile,
   error,
 }: {
   id: string;
   question: Question;
   value: string | string[] | undefined;
   onChange: (value: string | string[]) => void;
+  onFile: (file: File | null) => void;
   error: string | undefined;
 }) {
   const text = typeof value === "string" ? value : "";
@@ -267,6 +313,26 @@ function QuestionField({
         </RadioGroup>
         <FieldError>{error}</FieldError>
       </FieldSet>
+    );
+  }
+
+  if (question.type === "file") {
+    return (
+      <Field data-invalid={!!error}>
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        <Input
+          id={id}
+          type="file"
+          accept={uploadTypes.join(",")}
+          aria-invalid={!!error}
+          onChange={(e) => onFile(e.target.files?.[0] ?? null)}
+        />
+        {/* The picker empties when you go back a step; the file is kept. */}
+        <FieldDescription>
+          {text ? `Selected: ${text}` : "PDF or photo, up to 4 MB"}
+        </FieldDescription>
+        <FieldError>{error}</FieldError>
+      </Field>
     );
   }
 

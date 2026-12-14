@@ -10,10 +10,15 @@ export function RegistrationActions({
   id,
   name,
   status,
+  hasFee,
+  hasReference,
 }: {
   id: string;
   name: string;
   status: RegistrationStatus;
+  hasFee: boolean;
+  /** They have sent a payment reference number. */
+  hasReference: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   if (status === "cancelled") return null;
@@ -37,9 +42,13 @@ export function RegistrationActions({
         <Button
           size="sm"
           disabled={pending}
-          onClick={() => run(approveRegistration, "Registration approved")}
+          onClick={() => {
+            const question = `${name} has not sent a payment reference. Confirm anyway?`;
+            if (hasFee && !hasReference && !window.confirm(question)) return;
+            run(approveRegistration, "Registration confirmed");
+          }}
         >
-          Approve
+          {hasFee ? "Confirm payment" : "Approve"}
         </Button>
       )}
       <Button

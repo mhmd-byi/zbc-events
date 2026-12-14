@@ -11,6 +11,7 @@ export const questionTypeLabels = {
   date: "Date",
   number: "Number",
   rating: "Rating scale",
+  file: "File upload",
 } as const;
 
 export type QuestionType = keyof typeof questionTypeLabels;

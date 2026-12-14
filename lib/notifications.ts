@@ -25,6 +25,11 @@ const templates = {
     text: "The event is full. If a seat frees up, it goes to the person who has waited longest.",
     link: "ticket",
   },
+  payment: {
+    subject: "Pay to confirm your seat",
+    text: "A seat is held for you. Pay by UPI and enter the reference number on your ticket page. The organizers then confirm your seat.",
+    link: "ticket",
+  },
   cancelled: {
     subject: "Registration cancelled",
     text: "Your registration has been cancelled. Contact the organizers if this is a mistake.",
@@ -51,7 +56,12 @@ type Template = keyof typeof templates;
 
 function compose(
   template: Template,
-  registration: { _id: Types.ObjectId; name: string; email: string },
+  registration: {
+    _id: Types.ObjectId;
+    name: string;
+    email: string;
+    amountDue?: number | null;
+  },
   event: {
     _id: Types.ObjectId;
     title: string;
@@ -60,12 +70,21 @@ function compose(
   },
 ) {
   const { subject, text, link } = templates[template];
+  const paragraphs: string[] = [text];
+  const fee = registration.amountDue;
+  if (fee && template === "payment") paragraphs.push(`Amount: ₹${fee}`);
+  if (fee && template === "waitlist") {
+    paragraphs.push(`Please do not pay the ₹${fee} fee yet.`);
+  }
+  if (fee && ["cancelled", "rejected", "eventCancelled"].includes(template)) {
+    paragraphs.push("If you have paid, contact the organizers for a refund.");
+  }
   return buildEmail(
     registration.email,
     `${subject}: ${event.title}`,
     [
       `Hello ${registration.name},`,
-      text,
+      ...paragraphs,
       `${event.title}\n${formatIst(event.startsAt)}\n${event.venue}`,
     ],
     link === "ticket"
@@ -77,12 +96,23 @@ function compose(
   );
 }
 
+/** The email for a new registration depends on where it ended up. */
+function registeredTemplate(registration: {
+  status: Template | string;
+  amountDue?: number | null;
+}) {
+  const { status, amountDue } = registration;
+  return status === "pending" && amountDue
+    ? "payment"
+    : (status as Template);
+}
+
 /**
  * Emails people of one event about their registration, after the response has
- * been sent. "registered" picks the message from their status.
+ * been sent.
  */
 export function notify(
-  kind: "registered" | "confirmed" | "cancelled" | "rejected",
+  kind: "registered" | "confirmed" | "payment" | "cancelled" | "rejected",
   registrationIds: (string | Types.ObjectId)[],
 ) {
   if (registrationIds.length === 0) return;
@@ -96,7 +126,7 @@ export function notify(
     await sendEmails(
       registrations.map((registration) =>
         compose(
-          kind === "registered" ? registration.status : kind,
+          kind === "registered" ? registeredTemplate(registration) : kind,
           registration,
           event,
         ),

@@ -21,6 +21,20 @@ export const eventInputSchema = z
     // Blank means registration closes when the event starts.
     closesAt: z.union([z.literal(""), z.string().regex(localDateTime)]),
     requiresApproval: z.boolean(),
+    // Whole rupees. Blank means free.
+    fee: z
+      .string()
+      .regex(/^([1-9]\d{0,6})?$/, "Enter the fee in rupees, or leave blank"),
+    upiId: z.union([
+      z.literal(""),
+      z
+        .string()
+        .regex(/^[\w.-]{2,}@[a-zA-Z][\w.-]+$/, "Enter a UPI ID like name@bank"),
+    ]),
+  })
+  .refine((event) => !event.fee || event.upiId, {
+    message: "Enter the UPI ID that receives the fee",
+    path: ["upiId"],
   })
   .refine((event) => !event.endsAt || event.endsAt > event.startsAt, {
     message: "End must be after the start",

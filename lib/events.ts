@@ -21,6 +21,9 @@ function toEvent(doc: EventDoc) {
     capacity: doc.capacity ?? null,
     registrationClosesAt: doc.registrationClosesAt ?? null,
     requiresApproval: doc.requiresApproval ?? false,
+    fee: doc.fee ?? null,
+    upiId: doc.upiId ?? "",
+    banner: doc.banner ?? "",
     seatsTaken: doc.seatsTaken ?? 0,
     registrationForm:
       (doc.registrationForm as RegistrationForm | null | undefined) ??

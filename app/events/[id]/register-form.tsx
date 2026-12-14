@@ -23,9 +23,9 @@ export function RegisterForm({
     <RegistrationFormView
       key={round}
       definition={definition}
-      onSubmit={async (values) => {
+      onSubmit={async (submission) => {
         try {
-          const result = await register(eventId, values);
+          const result = await register(eventId, submission);
           if ("error" in result) return void toast.error(result.error);
           setRound((current) => current + 1);
           router.push(`/tickets/${result.ticket}`);
