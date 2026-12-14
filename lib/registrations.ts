@@ -8,6 +8,7 @@ import { MAX_TOTAL_BYTES } from "@/lib/files";
 import { EventModel } from "@/lib/models/event";
 import { RegistrationModel } from "@/lib/models/registration";
 import { notify } from "@/lib/notifications";
+import { clientIp, overLimit } from "@/lib/rate-limit";
 import {
   allQuestions,
   answerError,
@@ -16,6 +17,7 @@ import {
   fixedFields,
   type RegistrationForm,
   type RegistrationStatus,
+  trapField,
   visibleQuestionIds,
 } from "@/lib/registration-form";
 import {
@@ -161,6 +163,14 @@ export async function registerForEvent(
   input: unknown,
 ): Promise<{ error: string } | { ticket: string }> {
   if (!isValidObjectId(eventId)) return { error: "Event not found" };
+  if (input instanceof FormData && input.get(trapField)) {
+    return { error: "Could not register" };
+  }
+  // Generous, because many phones can share one internet address.
+  if (await overLimit(`register:${await clientIp()}`, 30, 10)) {
+    return { error: "Too many registrations. Try again in a few minutes." };
+  }
+
   await connectDb();
   const event = await EventModel.findOne({
     _id: eventId,
@@ -177,6 +187,10 @@ export async function registerForEvent(
   const taken = {
     error: "This ITS number is already registered for this event",
   };
+  // Stops the form being used to flood one inbox with our emails.
+  if (await overLimit(`register-email:${fields.email}`, 10, 60)) {
+    return { error: "Too many registrations with this email. Try later." };
+  }
 
   // The unique index must exist before the very first insert relies on it.
   await RegistrationModel.init();

@@ -7,6 +7,7 @@ import { connectDb } from "@/lib/db";
 import { getPublicEvent } from "@/lib/events";
 import { EventModel } from "@/lib/models/event";
 import { RegistrationModel } from "@/lib/models/registration";
+import { clientIp, overLimit } from "@/lib/rate-limit";
 import {
   fixedFieldError,
   type RegistrationStatus,
@@ -61,6 +62,10 @@ export async function findTicket(
   const problem =
     fixedFieldError("its", its) || fixedFieldError("phone", phone);
   if (problem) return { error: problem };
+  // Limits guessing at other people's ITS and phone numbers.
+  if (await overLimit(`lookup:${await clientIp()}`, 20, 15)) {
+    return { error: "Too many attempts. Try again in 15 minutes." };
+  }
 
   await connectDb();
   if (!(await EventModel.exists({ _id: eventId, status: "published" }))) {

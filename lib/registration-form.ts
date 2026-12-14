@@ -180,6 +180,10 @@ export function answerError(
   return "";
 }
 
+// A form field people never see. Only a script that fills everything in sends
+// it, which is how the public registration form spots one.
+export const trapField = "contact_me_by_fax";
+
 export const registrationStatuses = [
   "confirmed",
   "pending",

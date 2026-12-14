@@ -33,6 +33,7 @@ import {
   fixedFields,
   type Question,
   type RegistrationForm,
+  trapField,
   visibleQuestionIds,
 } from "@/lib/registration-form";
 
@@ -64,6 +65,7 @@ export function RegistrationFormView({
   const [page, setPage] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [files, setFiles] = useState<Record<string, File>>({});
+  const [trap, setTrap] = useState("");
 
   /** Keeps the chosen file and returns its name, which is the answer. */
   async function pickFile(questionId: string, chosen: File | null) {
@@ -92,6 +94,7 @@ export function RegistrationFormView({
     }
     const data = new FormData();
     data.set("values", JSON.stringify(values));
+    data.set(trapField, trap);
     for (const [id, file] of attached) data.set(`file:${id}`, file);
     return onSubmit(data);
   }
@@ -148,6 +151,15 @@ export function RegistrationFormView({
 
         return (
           <form noValidate onSubmit={next}>
+            <input
+              name={trapField}
+              className="sr-only"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              value={trap}
+              onChange={(e) => setTrap(e.target.value)}
+            />
             <FieldGroup>
               {pages.length > 1 && (
                 <p className="text-sm text-muted-foreground">
