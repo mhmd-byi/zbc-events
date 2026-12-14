@@ -5,6 +5,7 @@ import { Logo } from "@/components/logo";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatIst } from "@/lib/datetime";
 import { getPublicEvent } from "@/lib/events";
+import { FindTicket } from "./find-ticket";
 import { RegisterForm } from "./register-form";
 
 export default function EventPage({ params }: PageProps<"/events/[id]">) {
@@ -64,6 +65,8 @@ async function EventDetails({ id }: { id: string }) {
           </CardContent>
         </Card>
       )}
+
+      {!cancelled && <FindTicket eventId={event.id} />}
     </>
   );
 }

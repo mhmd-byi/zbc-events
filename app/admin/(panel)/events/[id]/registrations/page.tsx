@@ -51,6 +51,8 @@ async function Registrations({ id }: { id: string }) {
         <p className="text-muted-foreground">
           {count("confirmed")} confirmed · {count("pending")} need approval ·{" "}
           {count("waitlist")} on the waitlist ·{" "}
+          {registrations.filter((r) => r.checkedInAt && r.status !== "cancelled").length}{" "}
+          checked in ·{" "}
           {event.capacity === null ? "no seat limit" : `${event.capacity} seats`}
         </p>
       </div>
@@ -59,10 +61,13 @@ async function Registrations({ id }: { id: string }) {
         <p className="text-muted-foreground">No registrations yet.</p>
       ) : (
         <RegistrationsTable
-          rows={registrations.map(({ createdAt, ...registration }) => ({
-            ...registration,
-            registeredAt: formatIst(createdAt),
-          }))}
+          rows={registrations.map(
+            ({ createdAt, checkedInAt, ...registration }) => ({
+              ...registration,
+              registeredAt: formatIst(createdAt),
+              checkedInAt: checkedInAt ? formatIst(checkedInAt) : "",
+            }),
+          )}
           questions={Array.from(questions, ([id, label]) => ({ id, label }))}
           fileName={`${event.title} registrations`.replace(
             /[\\/:*?"<>|]+/g,

@@ -11,7 +11,6 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -31,6 +30,10 @@ import {
   registrationStatuses,
 } from "@/lib/registration-form";
 import { RegistrationActions } from "./registration-actions";
+import {
+  RegistrationStatusBadge,
+  statuses,
+} from "./registration-status";
 
 export type RegistrationRow = {
   id: string;
@@ -40,15 +43,11 @@ export type RegistrationRow = {
   email: string;
   status: RegistrationStatus;
   registeredAt: string;
+  /** "" when they have not arrived. */
+  checkedInAt: string;
+  walkIn: boolean;
   answers: { questionId: string; question: string; answer: string }[];
 };
-
-const statuses = {
-  confirmed: { label: "Confirmed", variant: "default" },
-  pending: { label: "Needs approval", variant: "secondary" },
-  waitlist: { label: "Waitlist", variant: "outline" },
-  cancelled: { label: "Cancelled", variant: "destructive" },
-} as const;
 
 const features = tableFeatures({
   columnFilteringFeature,
@@ -100,9 +99,17 @@ const columns = helper.columns([
     header: "Status",
     filterFn: "equalsString",
     cell: ({ row }) => (
-      <Badge variant={statuses[row.original.status].variant}>
-        {statuses[row.original.status].label}
-      </Badge>
+      <>
+        <RegistrationStatusBadge status={row.original.status} />
+        <p className="text-muted-foreground">
+          {[
+            row.original.checkedInAt && "Checked in",
+            row.original.walkIn && "Walk-in",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </>
     ),
   }),
   helper.display({
@@ -153,6 +160,8 @@ export function RegistrationsTable({
         "Email",
         "Status",
         "Registered",
+        "Checked in",
+        "Walk-in",
         ...questions.map((question) => question.label),
       ];
       // Every value is written as text, so Excel keeps numbers as typed and
@@ -164,6 +173,8 @@ export function RegistrationsTable({
         original.email,
         statuses[original.status].label,
         original.registeredAt,
+        original.checkedInAt,
+        original.walkIn ? "Yes" : "No",
         ...questions.map(
           (question) =>
             original.answers.find((a) => a.questionId === question.id)

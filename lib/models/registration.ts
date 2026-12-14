@@ -29,6 +29,10 @@ const schema = new mongoose.Schema(
       default: "waitlist",
       required: true,
     },
+    // When they arrived at the event.
+    checkedInAt: { type: Date, default: null },
+    // Registered by the organizer at the door.
+    walkIn: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

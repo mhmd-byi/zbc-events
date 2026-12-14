@@ -40,8 +40,10 @@ export type RegistrationValues = {
 export function RegistrationFormView({
   definition,
   onSubmit,
+  submitLabel = "Register",
 }: {
   definition: RegistrationForm;
+  submitLabel?: string;
   onSubmit: (values: RegistrationValues) => void | Promise<void>;
 }) {
   const formId = useId();
@@ -161,7 +163,7 @@ export function RegistrationFormView({
                       {isSubmitting
                         ? "Registering…"
                         : last
-                          ? "Register"
+                          ? submitLabel
                           : "Next"}
                     </Button>
                   )}

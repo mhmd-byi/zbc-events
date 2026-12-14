@@ -52,6 +52,14 @@ async function EditEvent({ id }: { id: string }) {
           >
             Registrations
           </Link>
+          {event.status === "published" && (
+            <Link
+              href={`/admin/events/${event.id}/check-in`}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Check-in
+            </Link>
+          )}
           <StatusButton id={event.id} status={event.status} />
         </div>
       </div>

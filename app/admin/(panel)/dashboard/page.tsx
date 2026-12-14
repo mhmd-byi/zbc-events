@@ -16,8 +16,10 @@ import {
 } from "@/components/ui/table";
 import { formatIst } from "@/lib/datetime";
 import { listEvents } from "@/lib/events";
-import type { RegistrationStatus } from "@/lib/registration-form";
-import { countRegistrationsByEvent } from "@/lib/registrations";
+import {
+  countRegistrationsByEvent,
+  noRegistrations,
+} from "@/lib/registrations";
 
 export default function DashboardPage() {
   return (
@@ -39,26 +41,22 @@ async function Overview() {
     .filter((event) => event.status === "published")
     .map((event) => ({
       ...event,
-      counts: counts.get(event.id) ?? {
-        confirmed: 0,
-        pending: 0,
-        waitlist: 0,
-        cancelled: 0,
-      },
+      counts: counts.get(event.id) ?? noRegistrations,
     }));
-  const total = (status: RegistrationStatus) =>
-    published.reduce((sum, event) => sum + event.counts[status], 0);
+  const total = (key: keyof typeof noRegistrations) =>
+    published.reduce((sum, event) => sum + event.counts[key], 0);
 
   const stats = [
     { label: "Published events", value: published.length },
     { label: "Confirmed", value: total("confirmed") },
     { label: "Need approval", value: total("pending") },
     { label: "On the waitlist", value: total("waitlist") },
+    { label: "Checked in", value: total("checkedIn") },
   ];
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {stats.map((stat) => (
           <Card key={stat.label} size="sm">
             <CardHeader>
@@ -83,6 +81,7 @@ async function Overview() {
               <TableHead className="text-right">Need approval</TableHead>
               <TableHead className="text-right">Waitlist</TableHead>
               <TableHead className="text-right">Seats filled</TableHead>
+              <TableHead className="text-right">Checked in</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -110,6 +109,9 @@ async function Overview() {
                   {event.capacity === null
                     ? "No limit"
                     : `${event.counts.confirmed + event.counts.pending} of ${event.capacity}`}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {event.counts.checkedIn}
                 </TableCell>
               </TableRow>
             ))}
