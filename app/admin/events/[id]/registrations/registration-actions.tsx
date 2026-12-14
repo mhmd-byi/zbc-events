@@ -1,0 +1,62 @@
+"use client";
+
+import { useTransition } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import type { RegistrationStatus } from "@/lib/registration-form";
+import { approveRegistration, cancelRegistration } from "../../actions";
+
+export function RegistrationActions({
+  id,
+  name,
+  status,
+}: {
+  id: string;
+  name: string;
+  status: RegistrationStatus;
+}) {
+  const [pending, startTransition] = useTransition();
+  if (status === "cancelled") return null;
+
+  function run(
+    action: (id: string) => Promise<{ error?: string }>,
+    done: string,
+  ) {
+    startTransition(async () => {
+      const result = await action(id);
+      if (result.error) return void toast.error(result.error);
+      toast.success(done);
+    });
+  }
+
+  const reject = status === "pending";
+
+  return (
+    <div className="flex justify-end gap-2">
+      {status === "pending" && (
+        <Button
+          size="sm"
+          disabled={pending}
+          onClick={() => run(approveRegistration, "Registration approved")}
+        >
+          Approve
+        </Button>
+      )}
+      <Button
+        size="sm"
+        variant="destructive"
+        disabled={pending}
+        onClick={() => {
+          const verb = reject ? "Reject" : "Cancel";
+          if (!window.confirm(`${verb} the registration for ${name}?`)) return;
+          run(
+            cancelRegistration,
+            reject ? "Registration rejected" : "Registration cancelled",
+          );
+        }}
+      >
+        {reject ? "Reject" : "Cancel"}
+      </Button>
+    </div>
+  );
+}

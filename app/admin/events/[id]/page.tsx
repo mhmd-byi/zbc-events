@@ -26,17 +26,31 @@ async function EditEvent({ id }: { id: string }) {
 
   return (
     <>
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-semibold">Edit event</h1>
           <StatusBadge status={event.status} />
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {event.status !== "draft" && (
+            <Link
+              href={`/events/${event.id}`}
+              className={buttonVariants({ variant: "ghost" })}
+            >
+              View public page
+            </Link>
+          )}
           <Link
             href={`/admin/events/${event.id}/form`}
             className={buttonVariants({ variant: "outline" })}
           >
             Registration form
+          </Link>
+          <Link
+            href={`/admin/events/${event.id}/registrations`}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Registrations
           </Link>
           <StatusButton id={event.id} status={event.status} />
         </div>
@@ -50,6 +64,11 @@ async function EditEvent({ id }: { id: string }) {
           venue: event.venue,
           startsAt: toIstInput(event.startsAt),
           endsAt: event.endsAt ? toIstInput(event.endsAt) : "",
+          capacity: event.capacity?.toString() ?? "",
+          closesAt: event.registrationClosesAt
+            ? toIstInput(event.registrationClosesAt)
+            : "",
+          requiresApproval: event.requiresApproval,
         }}
       />
     </>

@@ -1,0 +1,41 @@
+import "server-only";
+import mongoose, { type InferSchemaType, type Model } from "mongoose";
+import { registrationStatuses } from "@/lib/registration-form";
+
+const schema = new mongoose.Schema(
+  {
+    eventId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Event",
+      required: true,
+    },
+    name: { type: String, required: true },
+    phone: { type: String, required: true },
+    its: { type: String, required: true },
+    email: { type: String, required: true },
+    // Question and option text as they were when the person registered, so
+    // later edits to the form do not change what they answered.
+    answers: [
+      {
+        _id: false,
+        questionId: String,
+        question: String,
+        answer: mongoose.Schema.Types.Mixed,
+      },
+    ],
+    status: {
+      type: String,
+      enum: registrationStatuses,
+      default: "waitlist",
+      required: true,
+    },
+  },
+  { timestamps: true },
+);
+
+// One registration per ITS number for each event.
+schema.index({ eventId: 1, its: 1 }, { unique: true });
+
+export const RegistrationModel =
+  (mongoose.models.Registration as Model<InferSchemaType<typeof schema>>) ??
+  mongoose.model("Registration", schema);

@@ -9,6 +9,11 @@ const schema = new mongoose.Schema(
     venue: { type: String, required: true },
     startsAt: { type: Date, required: true },
     endsAt: { type: Date, default: null },
+    capacity: { type: Number, default: null },
+    registrationClosesAt: { type: Date, default: null },
+    requiresApproval: { type: Boolean, default: false },
+    // Confirmed and pending registrations. Changed only by lib/registrations.ts.
+    seatsTaken: { type: Number, default: 0 },
     // Validated by registrationFormSchema before it is saved.
     registrationForm: { type: mongoose.Schema.Types.Mixed, default: null },
     status: {

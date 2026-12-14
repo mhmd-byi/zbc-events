@@ -155,9 +155,17 @@ export function RegistrationFormView({
                     Back
                   </Button>
                 )}
-                <Button type="submit" size="lg">
-                  {last ? "Submit" : "Next"}
-                </Button>
+                <form.Subscribe selector={(state) => state.isSubmitting}>
+                  {(isSubmitting) => (
+                    <Button type="submit" size="lg" disabled={isSubmitting}>
+                      {isSubmitting
+                        ? "Registering…"
+                        : last
+                          ? "Register"
+                          : "Next"}
+                    </Button>
+                  )}
+                </form.Subscribe>
               </div>
             </FieldGroup>
           </form>

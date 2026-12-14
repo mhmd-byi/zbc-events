@@ -122,11 +122,42 @@ export function answerError(
   const empty =
     typeof answer === "string" ? !answer.trim() : answer.length === 0;
   if (empty) return question.required ? "This question is required" : "";
+
+  // The server receives whatever the request holds, so check the shape too.
+  const values = [answer].flat();
+  if (Array.isArray(answer) !== (question.type === "checkboxes")) {
+    return "Check this answer";
+  }
+  if (
+    hasOptions(question.type) &&
+    !values.every((value) => question.options.some((o) => o.id === value))
+  ) {
+    return "Choose from the listed options";
+  }
   if (question.type === "number" && !Number.isFinite(Number(answer))) {
     return "Enter a number";
   }
+  if (question.type === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(values[0])) {
+    return "Enter a date";
+  }
+  const rating = Number(answer);
+  if (
+    question.type === "rating" &&
+    !(Number.isInteger(rating) && rating >= 1 && rating <= question.ratingMax)
+  ) {
+    return "Choose a rating";
+  }
   return "";
 }
+
+export const registrationStatuses = [
+  "confirmed",
+  "pending",
+  "waitlist",
+  "cancelled",
+] as const;
+
+export type RegistrationStatus = (typeof registrationStatuses)[number];
 
 /** Asked on every form, before the event's own questions. All required. */
 export const fixedFields = [

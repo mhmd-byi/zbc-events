@@ -14,6 +14,13 @@ export const eventInputSchema = z
     venue: z.string().trim().min(1, "Venue is required").max(300),
     startsAt: z.string().regex(localDateTime, "Start date and time are required"),
     endsAt: z.union([z.literal(""), z.string().regex(localDateTime)]),
+    // Blank means no limit.
+    capacity: z
+      .string()
+      .regex(/^([1-9]\d{0,5})?$/, "Enter a whole number above 0, or leave blank"),
+    // Blank means registration closes when the event starts.
+    closesAt: z.union([z.literal(""), z.string().regex(localDateTime)]),
+    requiresApproval: z.boolean(),
   })
   .refine((event) => !event.endsAt || event.endsAt > event.startsAt, {
     message: "End must be after the start",

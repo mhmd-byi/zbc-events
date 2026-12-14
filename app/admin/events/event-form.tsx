@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
   FieldError,
@@ -22,6 +23,12 @@ const fields = [
   { name: "venue", label: "Venue", type: "text" },
   { name: "startsAt", label: "Starts (India time)", type: "datetime-local" },
   { name: "endsAt", label: "Ends (optional)", type: "datetime-local" },
+  { name: "capacity", label: "Seat limit (blank for none)", type: "number" },
+  {
+    name: "closesAt",
+    label: "Registration closes (blank: when the event starts)",
+    type: "datetime-local",
+  },
 ] as const;
 
 const emptyEvent: EventInput = {
@@ -30,6 +37,9 @@ const emptyEvent: EventInput = {
   venue: "",
   startsAt: "",
   endsAt: "",
+  capacity: "",
+  closesAt: "",
+  requiresApproval: false,
 };
 
 export function EventForm({
@@ -89,6 +99,20 @@ export function EventForm({
             }}
           </form.Field>
         ))}
+        <form.Field name="requiresApproval">
+          {(field) => (
+            <Field orientation="horizontal">
+              <Checkbox
+                id={`${formId}-approval`}
+                checked={field.state.value}
+                onCheckedChange={(checked) => field.handleChange(checked)}
+              />
+              <FieldLabel htmlFor={`${formId}-approval`}>
+                I approve each registration myself
+              </FieldLabel>
+            </Field>
+          )}
+        </form.Field>
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => (
             <Button
