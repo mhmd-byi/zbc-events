@@ -14,6 +14,8 @@ export const eventInputSchema = z
   .object({
     title: z.string().trim().min(1, "Title is required").max(200),
     description: z.string().trim().max(5000),
+    // HTML from the About editor. The server cleans it before saving.
+    about: z.string().max(200_000, "The About text is too long"),
     venue: z.string().trim().min(1, "Venue is required").max(300),
     startsAt: z.string().regex(localDateTime, "Start date and time are required"),
     endsAt: z.union([z.literal(""), z.string().regex(localDateTime)]),

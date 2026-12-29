@@ -6,6 +6,8 @@ const schema = new mongoose.Schema(
   {
     title: { type: String, required: true },
     description: { type: String, default: "" },
+    // The long "About this event" text, as cleaned HTML from the editor.
+    about: { type: String, default: "" },
     venue: { type: String, required: true },
     startsAt: { type: Date, required: true },
     endsAt: { type: Date, default: null },

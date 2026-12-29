@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { formatIst, toIstInput } from "@/lib/datetime";
 import { getEvent } from "@/lib/events";
 import { can, type Permission } from "@/lib/permissions";
+import { cleanAbout } from "@/lib/rich-text";
 import { EventForm } from "../event-form";
 import { BannerField } from "./banner-field";
 import { StatusBadge } from "../status-badge";
@@ -105,6 +106,7 @@ async function EditEvent({ id }: { id: string }) {
             defaultValues={{
               title: event.title,
               description: event.description,
+              about: event.about,
               venue: event.venue,
               startsAt: toIstInput(event.startsAt),
               endsAt: event.endsAt ? toIstInput(event.endsAt) : "",
@@ -125,6 +127,12 @@ async function EditEvent({ id }: { id: string }) {
           <p className="whitespace-pre-wrap text-muted-foreground">
             {event.description}
           </p>
+          {event.about && (
+            <div
+              className="rich-text mt-3"
+              dangerouslySetInnerHTML={{ __html: cleanAbout(event.about) }}
+            />
+          )}
         </div>
       )}
     </>

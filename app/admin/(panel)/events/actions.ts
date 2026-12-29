@@ -22,6 +22,7 @@ import {
   withStandardFields,
 } from "@/lib/registration-form";
 import { fillSeats, freeSeat } from "@/lib/registrations";
+import { aboutPictures, cleanAbout } from "@/lib/rich-text";
 import { deleteFiles, putFile, readUpload } from "@/lib/storage";
 
 const noPermission = "You don't have permission to do that";
@@ -46,9 +47,11 @@ export async function saveEvent(id: string | null, input: unknown) {
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   if (id !== null && !isValidObjectId(id)) return { error: "Event not found" };
 
-  const { startsAt, endsAt, capacity, closesAt, fee, ...rest } = parsed.data;
+  const { startsAt, endsAt, capacity, closesAt, fee, about, ...rest } =
+    parsed.data;
   const data = {
     ...rest,
+    about: cleanAbout(about),
     startsAt: fromIstInput(startsAt),
     endsAt: endsAt ? fromIstInput(endsAt) : null,
     capacity: capacity ? Number(capacity) : null,
@@ -71,9 +74,15 @@ export async function saveEvent(id: string | null, input: unknown) {
       );
     }
   } else {
-    if (!(await EventModel.findByIdAndUpdate(id, data))) {
-      return { error: "Event not found" };
-    }
+    // Returns the event as it was, so pictures taken out of the text can go.
+    const before = await EventModel.findByIdAndUpdate(id, data);
+    if (!before) return { error: "Event not found" };
+    const kept = new Set(aboutPictures(data.about));
+    await deleteFiles(
+      aboutPictures(before.about ?? "")
+        .filter((name) => !kept.has(name))
+        .map((name) => `about/${name}`),
+    );
     // A raised or removed seat limit lets people off the waitlist.
     await fillSeats(id);
   }
@@ -129,6 +138,35 @@ async function replacePicture(
 export async function setBanner(id: string, data: FormData | null) {
   if (!(await allowed("editEvents", id))) return { error: noPermission };
   return replacePicture(id, "banner", data);
+}
+
+/**
+ * Stores a picture for an About text and returns its address. eventId is null
+ * while a new event is being written.
+ */
+export async function uploadAboutPicture(
+  eventId: string | null,
+  data: FormData,
+): Promise<{ error?: string; src?: string }> {
+  const may =
+    eventId === null
+      ? await allowed("createEvents")
+      : await allowed("editEvents", eventId);
+  if (!may) return { error: noPermission };
+
+  const upload = await readUpload(data.get("picture"), imageTypes);
+  if (!upload.bytes) return { error: upload.error };
+  try {
+    await putFile({
+      key: `about/${upload.fileName}`,
+      bytes: upload.bytes,
+      type: upload.type,
+    });
+  } catch (error) {
+    console.error(error);
+    return { error: "Could not save the picture. Check the R2 settings." };
+  }
+  return { src: `/about-images/${upload.fileName}` };
 }
 
 /** The same for the image of the payment QR code. */

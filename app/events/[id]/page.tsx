@@ -9,6 +9,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatIst } from "@/lib/datetime";
 import { getPublicEvent } from "@/lib/events";
 import { isAsked } from "@/lib/registration-form";
+import { cleanAbout } from "@/lib/rich-text";
+import { AboutSection } from "./about-section";
 import { FindTicket } from "./find-ticket";
 import { RegisterForm } from "./register-form";
 
@@ -32,6 +34,8 @@ async function EventDetails({ id }: { id: string }) {
   if (!event) notFound();
 
   const cancelled = event.status === "cancelled";
+  // Cleaned again here, so nothing unsafe reaches visitors even if it was stored.
+  const about = cleanAbout(event.about);
   // Tickets are found again by ITS number plus a phone number or an email.
   const phone = isAsked(event.registrationForm, "phone");
   const email = isAsked(event.registrationForm, "email");
@@ -81,6 +85,8 @@ async function EventDetails({ id }: { id: string }) {
           </p>
         )}
       </div>
+
+      {about && <AboutSection html={about} />}
 
       {event.announcements.length > 0 && (
         <section className="flex flex-col gap-2">

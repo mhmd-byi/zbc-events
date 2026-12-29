@@ -3,6 +3,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useRouter } from "next/navigation";
 import { useId } from "react";
+import { RichTextEditor } from "@/components/rich-text-editor";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,12 +16,22 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { type EventInput, eventInputSchema } from "@/lib/event-schema";
-import { saveEvent } from "./actions";
+import { MAX_FILE_BYTES, shrinkImage } from "@/lib/files";
+import { saveEvent, uploadAboutPicture } from "./actions";
 import { UpiQrReader } from "./upi-qr-reader";
 
 const fields = [
   { name: "title", label: "Title", type: "text" },
-  { name: "description", label: "Description", type: "multiline" },
+  {
+    name: "description",
+    label: "Short description (shown under the title)",
+    type: "multiline",
+  },
+  {
+    name: "about",
+    label: "About the event (optional, for the full details)",
+    type: "rich",
+  },
   { name: "venue", label: "Venue", type: "text" },
   { name: "startsAt", label: "Starts (India time)", type: "datetime-local" },
   { name: "endsAt", label: "Ends (optional)", type: "datetime-local" },
@@ -41,6 +52,7 @@ const fields = [
 const emptyEvent: EventInput = {
   title: "",
   description: "",
+  about: "",
   venue: "",
   startsAt: "",
   endsAt: "",
@@ -76,6 +88,25 @@ export function EventForm({
     },
   });
 
+  /** Stores a picture for the About text and returns its address. */
+  async function uploadPicture(file: File) {
+    try {
+      const picture = await shrinkImage(file, 1600);
+      if (picture.size > MAX_FILE_BYTES) {
+        toast.error("Choose a picture up to 4 MB");
+        return null;
+      }
+      const data = new FormData();
+      data.set("picture", picture);
+      const result = await uploadAboutPicture(id ?? null, data);
+      if (result.error) toast.error(result.error);
+      return result.src ?? null;
+    } catch {
+      toast.error("Could not upload the picture. Please retry.");
+      return null;
+    }
+  }
+
   return (
     <form
       noValidate
@@ -89,6 +120,20 @@ export function EventForm({
           <form.Field key={name} name={name}>
             {(field) => {
               const invalid = field.state.meta.errors.length > 0;
+              if (type === "rich") {
+                return (
+                  <Field data-invalid={invalid}>
+                    <FieldLabel id={`${formId}-${name}-label`}>{label}</FieldLabel>
+                    <RichTextEditor
+                      labelId={`${formId}-${name}-label`}
+                      value={field.state.value as string}
+                      onChange={(html) => field.handleChange(html)}
+                      onUpload={uploadPicture}
+                    />
+                    <FieldError errors={field.state.meta.errors} />
+                  </Field>
+                );
+              }
               const props = {
                 id: `${formId}-${name}`,
                 value: field.state.value,

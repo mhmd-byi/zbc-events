@@ -20,6 +20,7 @@ function toEvent(doc: EventDoc) {
     id: String(doc._id),
     title: doc.title,
     description: doc.description,
+    about: doc.about ?? "",
     venue: doc.venue,
     startsAt: doc.startsAt,
     endsAt: doc.endsAt,
