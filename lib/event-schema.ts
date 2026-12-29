@@ -4,6 +4,9 @@ import { z } from "zod";
 export const eventStatuses = ["draft", "published", "cancelled"] as const;
 export type EventStatus = (typeof eventStatuses)[number];
 
+// Like name@bank. Also what the UPI ID is checked against when read from a QR.
+export const upiIdPattern = /^[\w.-]{2,}@[a-zA-Z][\w.-]+$/;
+
 // The value format of <input type="datetime-local">.
 const localDateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
@@ -27,9 +30,7 @@ export const eventInputSchema = z
       .regex(/^([1-9]\d{0,6})?$/, "Enter the fee in rupees, or leave blank"),
     upiId: z.union([
       z.literal(""),
-      z
-        .string()
-        .regex(/^[\w.-]{2,}@[a-zA-Z][\w.-]+$/, "Enter a UPI ID like name@bank"),
+      z.string().regex(upiIdPattern, "Enter a UPI ID like name@bank"),
     ]),
   })
   .refine((event) => !event.fee || event.upiId, {

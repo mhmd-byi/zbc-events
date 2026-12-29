@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { type EventInput, eventInputSchema } from "@/lib/event-schema";
 import { saveEvent } from "./actions";
+import { UpiQrReader } from "./upi-qr-reader";
 
 const fields = [
   { name: "title", label: "Title", type: "text" },
@@ -102,6 +103,11 @@ export function EventForm({
                     <Input {...props} type={type} />
                   )}
                   <FieldError errors={field.state.meta.errors} />
+                  {name === "upiId" && (
+                    <UpiQrReader
+                      onFound={(upiId) => field.handleChange(upiId)}
+                    />
+                  )}
                 </Field>
               );
             }}
