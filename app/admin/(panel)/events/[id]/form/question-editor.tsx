@@ -34,18 +34,23 @@ export function QuestionEditor({
   onChange: (question: Question) => void;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
-  onRemove: () => void;
+  /** Left out for the standard fields, which cannot be deleted. */
+  onRemove?: () => void;
 }) {
   const id = useId();
   const set = (changes: Partial<Question>) =>
     onChange({ ...question, ...changes });
   const setOptions = (options: Question["options"]) => set({ options });
+  // Name, phone, ITS number and email: kept with the registration itself, so
+  // their kind and conditions are fixed. Only the ITS number must stay as is.
+  const standard = !!question.standard;
+  const itsNumber = question.standard === "its";
   const condition = question.showIf
     ? `${question.showIf.questionId}:${question.showIf.optionId}`
     : "";
 
   return (
-    <Card>
+    <Card className={question.off ? "opacity-60" : undefined}>
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row">
           <Input
@@ -54,28 +59,48 @@ export function QuestionEditor({
             value={question.label}
             onChange={(e) => set({ label: e.target.value })}
           />
-          <NativeSelect
-            aria-label="Question type"
-            value={question.type}
-            onChange={(e) => {
-              const type = e.target.value as QuestionType;
-              const needsOption =
-                hasOptions(type) && question.options.length === 0;
-              set({
-                type,
-                options: needsOption
-                  ? [{ id: newId(), label: "" }]
-                  : question.options,
-              });
-            }}
-          >
-            {types.map((type) => (
-              <NativeSelectOption key={type} value={type}>
-                {questionTypeLabels[type]}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          {standard ? (
+            <p className="self-center text-sm text-muted-foreground">
+              Standard field
+            </p>
+          ) : (
+            <NativeSelect
+              aria-label="Question type"
+              value={question.type}
+              onChange={(e) => {
+                const type = e.target.value as QuestionType;
+                const needsOption =
+                  hasOptions(type) && question.options.length === 0;
+                set({
+                  type,
+                  options: needsOption
+                    ? [{ id: newId(), label: "" }]
+                    : question.options,
+                });
+              }}
+            >
+              {types.map((type) => (
+                <NativeSelectOption key={type} value={type}>
+                  {questionTypeLabels[type]}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          )}
         </div>
+
+        <Input
+          aria-label="Help text"
+          placeholder="Help text under the question (optional)"
+          value={question.help ?? ""}
+          onChange={(e) => set({ help: e.target.value })}
+        />
+
+        {itsNumber && (
+          <p className="text-sm text-muted-foreground">
+            The ITS number is always asked, always required, and must be 8
+            digits. It stops one person registering twice.
+          </p>
+        )}
 
         {hasOptions(question.type) && (
           <div className="flex flex-col gap-2">
@@ -146,7 +171,7 @@ export function QuestionEditor({
           </Field>
         )}
 
-        {sources.length > 0 && (
+        {!standard && sources.length > 0 && (
           <NativeSelect
             aria-label="When to show this question"
             className="w-full"
@@ -172,14 +197,27 @@ export function QuestionEditor({
         )}
 
         <div className="flex items-center justify-between">
-          <Field orientation="horizontal" className="w-auto">
-            <Checkbox
-              id={`${id}-required`}
-              checked={question.required}
-              onCheckedChange={(required) => set({ required })}
-            />
-            <FieldLabel htmlFor={`${id}-required`}>Required</FieldLabel>
-          </Field>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <Field orientation="horizontal" className="w-auto">
+              <Checkbox
+                id={`${id}-required`}
+                checked={question.required}
+                disabled={itsNumber || question.off}
+                onCheckedChange={(required) => set({ required })}
+              />
+              <FieldLabel htmlFor={`${id}-required`}>Required</FieldLabel>
+            </Field>
+            {standard && !itsNumber && (
+              <Field orientation="horizontal" className="w-auto">
+                <Checkbox
+                  id={`${id}-ask`}
+                  checked={!question.off}
+                  onCheckedChange={(ask) => set({ off: !ask })}
+                />
+                <FieldLabel htmlFor={`${id}-ask`}>Ask this</FieldLabel>
+              </Field>
+            )}
+          </div>
           <div className="flex gap-1">
             <Button
               type="button"
@@ -201,15 +239,17 @@ export function QuestionEditor({
             >
               <ArrowDownIcon />
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Delete question"
-              onClick={onRemove}
-            >
-              <Trash2Icon />
-            </Button>
+            {onRemove && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Delete question"
+                onClick={onRemove}
+              >
+                <Trash2Icon />
+              </Button>
+            )}
           </div>
         </div>
       </CardContent>

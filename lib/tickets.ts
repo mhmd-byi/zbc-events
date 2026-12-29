@@ -9,8 +9,8 @@ import { EventModel } from "@/lib/models/event";
 import { RegistrationModel } from "@/lib/models/registration";
 import { clientIp, overLimit } from "@/lib/rate-limit";
 import {
-  fixedFieldError,
   type RegistrationStatus,
+  standardFieldError,
 } from "@/lib/registration-form";
 
 // A ticket code is the registration's id followed by a signature, so codes
@@ -42,7 +42,8 @@ export function readTicketCode(code: string) {
 
 const lookupSchema = z.object({
   its: z.string().max(20),
-  phone: z.string().max(30),
+  // A phone number or an email, whichever they gave when they registered.
+  contact: z.string().max(200),
 });
 
 // The last ten digits, so +91 and spaces do not matter.
@@ -53,16 +54,17 @@ export async function findTicket(
   eventId: string,
   input: unknown,
 ): Promise<{ error: string } | { ticket: string }> {
-  const none = {
-    error: "No registration matches that ITS number and phone number",
-  };
+  const none = { error: "No registration matches those details" };
   const parsed = lookupSchema.safeParse(input);
   if (!parsed.success || !isValidObjectId(eventId)) return none;
-  const { its, phone } = parsed.data;
+  const { its } = parsed.data;
+  const contact = parsed.data.contact.trim();
+  const isEmail = contact.includes("@");
   const problem =
-    fixedFieldError("its", its) || fixedFieldError("phone", phone);
+    standardFieldError("its", its) ||
+    standardFieldError(isEmail ? "email" : "phone", contact);
   if (problem) return { error: problem };
-  // Limits guessing at other people's ITS and phone numbers.
+  // Limits guessing at other people's ITS and contact details.
   if (await overLimit(`lookup:${await clientIp()}`, 20, 15)) {
     return { error: "Too many attempts. Try again in 15 minutes." };
   }
@@ -75,9 +77,12 @@ export async function findTicket(
     eventId,
     its: its.trim(),
   }).lean();
-  if (!registration || phoneDigits(registration.phone) !== phoneDigits(phone)) {
-    return none;
-  }
+  // Blank details never match: not everyone gives a phone number or an email.
+  const matches = isEmail
+    ? !!registration?.email && registration.email === contact.toLowerCase()
+    : !!registration?.phone &&
+      phoneDigits(registration.phone) === phoneDigits(contact);
+  if (!registration || !matches) return none;
   return { ticket: ticketCode(String(registration._id)) };
 }
 

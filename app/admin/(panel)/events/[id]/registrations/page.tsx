@@ -5,7 +5,10 @@ import { requireUser } from "@/lib/auth";
 import { formatIst } from "@/lib/datetime";
 import { getEvent } from "@/lib/events";
 import { can } from "@/lib/permissions";
-import { allQuestions, type RegistrationStatus } from "@/lib/registration-form";
+import {
+  customQuestions,
+  type RegistrationStatus,
+} from "@/lib/registration-form";
 import { listRegistrations } from "@/lib/registrations";
 import { RegistrationsTable } from "./registrations-table";
 import { ReminderButton } from "./reminder-button";
@@ -34,7 +37,7 @@ async function Registrations({ id }: { id: string }) {
   // The form's current questions in order, then any that people answered
   // before they were removed from it.
   const questions = new Map(
-    allQuestions(event.registrationForm).map((q) => [q.id, q.label]),
+    customQuestions(event.registrationForm).map((q) => [q.id, q.label]),
   );
   for (const { answers } of registrations) {
     for (const { questionId, question } of answers) {
@@ -74,7 +77,7 @@ async function Registrations({ id }: { id: string }) {
           eventId={event.id}
           count={
             registrations.filter(
-              (r) => r.status === "confirmed" && !r.checkedInAt,
+              (r) => r.status === "confirmed" && !r.checkedInAt && r.email,
             ).length
           }
         />

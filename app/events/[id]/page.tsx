@@ -6,6 +6,7 @@ import { Logo } from "@/components/logo";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatIst } from "@/lib/datetime";
 import { getPublicEvent } from "@/lib/events";
+import { isAsked } from "@/lib/registration-form";
 import { FindTicket } from "./find-ticket";
 import { RegisterForm } from "./register-form";
 
@@ -29,6 +30,17 @@ async function EventDetails({ id }: { id: string }) {
   if (!event) notFound();
 
   const cancelled = event.status === "cancelled";
+  // Tickets are found again by ITS number plus a phone number or an email.
+  const phone = isAsked(event.registrationForm, "phone");
+  const email = isAsked(event.registrationForm, "email");
+  const contactLabel =
+    phone && email
+      ? "Phone number or email"
+      : phone
+        ? "Phone number"
+        : email
+          ? "Email"
+          : null;
 
   return (
     <>
@@ -99,7 +111,9 @@ async function EventDetails({ id }: { id: string }) {
         </Card>
       )}
 
-      {!cancelled && <FindTicket eventId={event.id} />}
+      {!cancelled && contactLabel && (
+        <FindTicket eventId={event.id} contactLabel={contactLabel} />
+      )}
     </>
   );
 }

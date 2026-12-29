@@ -21,6 +21,22 @@ export function hasOptions(type: QuestionType) {
   return type === "choice" || type === "checkboxes" || type === "dropdown";
 }
 
+// Asked at the start of every registration form. Their answers are kept with
+// the registration itself, under these names, rather than with the other answers.
+export const standardFields = [
+  { name: "name", label: "Name", type: "text", autoComplete: "name" },
+  { name: "phone", label: "Phone number", type: "tel", autoComplete: "tel" },
+  { name: "its", label: "ITS number", type: "text", autoComplete: "off" },
+  { name: "email", label: "Email", type: "email", autoComplete: "email" },
+] as const;
+
+export type StandardFieldName = (typeof standardFields)[number]["name"];
+
+const standardNames = standardFields.map((field) => field.name) as [
+  StandardFieldName,
+  ...StandardFieldName[],
+];
+
 // Starts with a letter: form libraries read an all-digit key as an array index.
 const idSchema = z.string().regex(/^[a-z][a-z0-9]*$/);
 
@@ -34,7 +50,13 @@ const questionSchema = z
     id: idSchema,
     type: z.enum(questionTypes),
     label: z.string().trim().min(1, "Enter the question").max(300),
+    /** A line of help shown under the question. */
+    help: z.string().trim().max(300).optional(),
     required: z.boolean(),
+    /** Set on the standard fields, which are told apart by it. */
+    standard: z.enum(standardNames).optional(),
+    /** Standard fields only: not asked at all. */
+    off: z.boolean().optional(),
     options: z.array(optionSchema).max(50),
     ratingMax: z.number().int().min(3).max(10),
     /** Show only when an earlier question has this option selected. */
@@ -102,6 +124,78 @@ export function allQuestions(form: RegistrationForm) {
   return form.sections.flatMap((section) => section.questions);
 }
 
+/** The questions the organizer added, without the standard fields. */
+export function customQuestions(form: RegistrationForm) {
+  return allQuestions(form).filter((question) => !question.standard);
+}
+
+/** Whether the standard field is on this form and not turned off. */
+export function isAsked(form: RegistrationForm, name: StandardFieldName) {
+  return allQuestions(form).some((q) => q.standard === name && !q.off);
+}
+
+function standardQuestion({
+  name,
+  label,
+}: (typeof standardFields)[number]): Question {
+  return {
+    id: name,
+    type: "short",
+    label,
+    help: "",
+    required: true,
+    options: [],
+    ratingMax: 5,
+    showIf: null,
+    standard: name,
+    off: false,
+  };
+}
+
+/**
+ * Makes sure the form has each standard field once, with the rules that cannot
+ * be changed. Missing ones are added at the start: forms saved before they could
+ * be changed have none, and every one of them asked for all four.
+ */
+export function withStandardFields(form: RegistrationForm): RegistrationForm {
+  const seen = new Set<StandardFieldName>();
+  const sections = form.sections.map((section) => ({
+    ...section,
+    questions: section.questions.flatMap((question): Question[] => {
+      const name = question.standard;
+      if (!name) return [question];
+      if (seen.has(name)) return [];
+      seen.add(name);
+      // The ITS number tells people apart, so it is always asked and required.
+      const its = name === "its";
+      return [
+        {
+          ...question,
+          id: name,
+          type: "short",
+          options: [],
+          showIf: null,
+          required: its || question.required,
+          off: !its && !!question.off,
+        },
+      ];
+    }),
+  }));
+  const missing = standardFields
+    .filter((field) => !seen.has(field.name))
+    .map(standardQuestion);
+  sections[0] = {
+    ...sections[0],
+    questions: [...missing, ...sections[0].questions],
+  };
+  return { sections };
+}
+
+/** A form as stored, ready to use. null when none has been saved yet. */
+export function readForm(stored: unknown): RegistrationForm {
+  return withStandardFields((stored as RegistrationForm | null) ?? emptyForm());
+}
+
 /** Earlier questions with options, which a condition may depend on. */
 export function conditionSources(form: RegistrationForm, questionId: string) {
   const questions = allQuestions(form);
@@ -134,7 +228,8 @@ export function cleanForm(form: RegistrationForm): RegistrationForm {
 export function visibleQuestionIds(form: RegistrationForm, answers: Answers) {
   const visible = new Set<string>();
   // Conditions only point backwards, so one pass in form order is enough.
-  for (const { id, showIf } of allQuestions(form)) {
+  for (const { id, showIf, off } of allQuestions(form)) {
+    if (off) continue;
     const met =
       !showIf ||
       (visible.has(showIf.questionId) &&
@@ -193,19 +288,14 @@ export const registrationStatuses = [
 
 export type RegistrationStatus = (typeof registrationStatuses)[number];
 
-/** Asked on every form, before the event's own questions. All required. */
-export const fixedFields = [
-  { name: "name", label: "Name", type: "text", autoComplete: "name" },
-  { name: "phone", label: "Phone number", type: "tel", autoComplete: "tel" },
-  { name: "its", label: "ITS number", type: "text", autoComplete: "off" },
-  { name: "email", label: "Email", type: "email", autoComplete: "email" },
-] as const;
-
-export type FixedFieldName = (typeof fixedFields)[number]["name"];
-
-export function fixedFieldError(name: FixedFieldName, value: string) {
+/** The problem with a standard field's value, or "" when it is fine. */
+export function standardFieldError(
+  name: StandardFieldName,
+  value: string,
+  required = true,
+) {
   const text = value.trim();
-  if (!text) return "This is required";
+  if (!text) return required ? "This is required" : "";
   if (name === "phone" && !/^\+?[\d\s-]{10,15}$/.test(text)) {
     return "Enter a valid phone number";
   }

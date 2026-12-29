@@ -9,16 +9,22 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { lookupTicket } from "./actions";
 
-const fields = [
-  { name: "its", label: "ITS number", type: "text" },
-  { name: "phone", label: "Phone number", type: "tel" },
-] as const;
-
-export function FindTicket({ eventId }: { eventId: string }) {
+export function FindTicket({
+  eventId,
+  contactLabel,
+}: {
+  eventId: string;
+  /** What to ask for besides the ITS number: depends on what the form asks. */
+  contactLabel: string;
+}) {
   const id = useId();
+  const fields = [
+    { name: "its", label: "ITS number" },
+    { name: "contact", label: contactLabel },
+  ] as const;
   const router = useRouter();
   const form = useForm({
-    defaultValues: { its: "", phone: "" },
+    defaultValues: { its: "", contact: "" },
     onSubmit: async ({ value }) => {
       try {
         const result = await lookupTicket(eventId, value);
@@ -45,14 +51,15 @@ export function FindTicket({ eventId }: { eventId: string }) {
         }}
       >
         <FieldGroup>
-          {fields.map(({ name, label, type }) => (
+          {fields.map(({ name, label }) => (
             <form.Field key={name} name={name}>
               {(field) => (
                 <Field>
                   <FieldLabel htmlFor={`${id}-${name}`}>{label}</FieldLabel>
                   <Input
                     id={`${id}-${name}`}
-                    type={type}
+                    type="text"
+                    autoComplete="off"
                     value={field.state.value}
                     onChange={(e) => field.handleChange(e.target.value)}
                   />

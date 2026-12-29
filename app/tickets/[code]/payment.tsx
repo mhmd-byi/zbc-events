@@ -8,12 +8,15 @@ export async function Payment({
   code,
   amount,
   upiId,
+  paymentQr,
   note,
   paymentRef,
 }: {
   code: string;
   amount: number;
   upiId: string;
+  /** File name of the organizers' own QR image, or "". */
+  paymentQr: string;
   note: string;
   paymentRef: string;
 }) {
@@ -57,6 +60,22 @@ export async function Payment({
       <a href={link} className={buttonVariants({ variant: "outline" })}>
         Pay with a UPI app on this phone
       </a>
+      {paymentQr && (
+        <>
+          <p className="text-muted-foreground">
+            Or scan the organizers&apos; own QR code. It does not fill in the
+            amount, so pay ₹{amount}.
+          </p>
+          <Image
+            src={`/payment-qr/${paymentQr}`}
+            alt="Payment QR code from the organizers"
+            width={224}
+            height={224}
+            unoptimized
+            className="h-auto w-56 rounded-lg"
+          />
+        </>
+      )}
       <PaymentForm code={code} />
     </>
   );

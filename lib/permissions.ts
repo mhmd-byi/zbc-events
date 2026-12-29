@@ -13,6 +13,7 @@ export const permissions = [
   { id: "door", label: "Check-in and walk-ins" },
   { id: "messages", label: "Announcements and emails" },
   { id: "viewFeedback", label: "View feedback" },
+  { id: "defaultForm", label: "Change the default form for new events" },
   { id: "manageUsers", label: "Manage users" },
 ] as const;
 

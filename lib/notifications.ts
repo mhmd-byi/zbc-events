@@ -130,25 +130,35 @@ export function notify(
     if (event?.status !== "published") return;
 
     await sendEmails(
-      registrations.map((registration) =>
-        compose(
-          kind === "registered" ? registeredTemplate(registration) : kind,
-          registration,
-          event,
+      registrations
+        .filter((registration) => registration.email)
+        .map((registration) =>
+          compose(
+            kind === "registered" ? registeredTemplate(registration) : kind,
+            registration,
+            event,
+          ),
         ),
-      ),
     );
   });
 }
 
-/** Who each group email goes to. */
+/** Who each group email goes to: only those who gave an email address. */
 const audiences = {
-  reminder: { status: "confirmed" as const, checkedInAt: null },
-  eventCancelled: { status: { $ne: "cancelled" as const } },
+  reminder: {
+    status: "confirmed" as const,
+    checkedInAt: null,
+    email: { $ne: "" },
+  },
+  eventCancelled: {
+    status: { $ne: "cancelled" as const },
+    email: { $ne: "" },
+  },
   feedback: {
     status: { $ne: "cancelled" as const },
     checkedInAt: { $ne: null },
     gaveFeedback: { $ne: true },
+    email: { $ne: "" },
   },
 };
 

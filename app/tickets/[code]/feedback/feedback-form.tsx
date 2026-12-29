@@ -18,7 +18,6 @@ export function FeedbackForm({
   return (
     <RegistrationFormView
       definition={definition}
-      fixed={false}
       submitLabel="Send feedback"
       busyLabel="Sending…"
       onSubmit={async (data) => {

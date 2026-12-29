@@ -19,6 +19,7 @@ import {
   registrationFormSchema,
   type Section,
 } from "@/lib/registration-form";
+import { saveDefaultForm } from "../../../default-form/actions";
 import { saveRegistrationForm } from "../../actions";
 import { saveFeedbackForm } from "../feedback/actions";
 import { QuestionEditor } from "./question-editor";
@@ -46,7 +47,8 @@ export function FormBuilder({
   defaultValues,
   kind = "registration",
 }: {
-  eventId: string;
+  /** null: the default form that new events start with. */
+  eventId: string | null;
   defaultValues: RegistrationForm;
   kind?: "registration" | "feedback";
 }) {
@@ -63,8 +65,13 @@ export function FormBuilder({
       if (!parsed.success) {
         return void toast.error(describeFormIssue(parsed.error.issues[0]));
       }
-      const save = feedback ? saveFeedbackForm : saveRegistrationForm;
-      const result = await save(eventId, parsed.data);
+      const result =
+        eventId === null
+          ? await saveDefaultForm(parsed.data)
+          : await (feedback ? saveFeedbackForm : saveRegistrationForm)(
+              eventId,
+              parsed.data,
+            );
       if (result.error) return void toast.error(result.error);
       toast.success("Form saved");
     },
@@ -100,7 +107,6 @@ export function FormBuilder({
               <Card>
                 <CardContent>
                   <RegistrationFormView
-                    fixed={!feedback}
                     submitLabel={feedback ? "Send feedback" : "Register"}
                     definition={cleanForm(values)}
                     onSubmit={() => {
@@ -167,37 +173,33 @@ export function FormBuilder({
                           >
                             <ArrowDownIcon />
                           </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label="Delete section"
-                            onClick={() => {
-                              if (
-                                questions.length > 0 &&
-                                !window.confirm(
-                                  "Delete this section and its questions?",
-                                )
-                              ) {
-                                return;
-                              }
-                              setSections(
-                                sections.filter((x) => x.id !== section.id),
-                              );
-                            }}
-                          >
-                            <Trash2Icon />
-                          </Button>
+                          {/* The standard fields cannot be deleted. */}
+                          {!questions.some((q) => q.standard) && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              aria-label="Delete section"
+                              onClick={() => {
+                                if (
+                                  questions.length > 0 &&
+                                  !window.confirm(
+                                    "Delete this section and its questions?",
+                                  )
+                                ) {
+                                  return;
+                                }
+                                setSections(
+                                  sections.filter((x) => x.id !== section.id),
+                                );
+                              }}
+                            >
+                              <Trash2Icon />
+                            </Button>
+                          )}
                         </>
                       )}
                     </div>
-
-                    {s === 0 && !feedback && (
-                      <p className="text-sm text-muted-foreground">
-                        Name, phone number, ITS number and email are always
-                        asked first.
-                      </p>
-                    )}
 
                     {questions.map((question, q) => (
                       <QuestionEditor
@@ -222,10 +224,15 @@ export function FormBuilder({
                             ? () => setQuestions(swap(questions, q, q + 1))
                             : undefined
                         }
-                        onRemove={() =>
-                          setQuestions(
-                            questions.filter((x) => x.id !== question.id),
-                          )
+                        onRemove={
+                          question.standard
+                            ? undefined
+                            : () =>
+                                setQuestions(
+                                  questions.filter(
+                                    (x) => x.id !== question.id,
+                                  ),
+                                )
                         }
                       />
                     ))}

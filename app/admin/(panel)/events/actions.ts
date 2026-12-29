@@ -6,6 +6,7 @@ import { z } from "zod";
 import { allowed, requireUser } from "@/lib/auth";
 import { fromIstInput } from "@/lib/datetime";
 import { connectDb } from "@/lib/db";
+import { findDefaultForm } from "@/lib/default-form";
 import type { SendResult } from "@/lib/email";
 import { eventInputSchema } from "@/lib/event-schema";
 import { imageTypes } from "@/lib/files";
@@ -18,6 +19,7 @@ import {
   cleanForm,
   describeFormIssue,
   registrationFormSchema,
+  withStandardFields,
 } from "@/lib/registration-form";
 import { fillSeats, freeSeat } from "@/lib/registrations";
 import { deleteFiles, putFile, readUpload } from "@/lib/storage";
@@ -56,7 +58,11 @@ export async function saveEvent(id: string | null, input: unknown) {
 
   await connectDb();
   if (id === null) {
-    const event = await EventModel.create(data);
+    // New events start with a copy of the default registration form.
+    const event = await EventModel.create({
+      ...data,
+      registrationForm: await findDefaultForm(),
+    });
     // Whoever makes an event can go on working on it.
     if (!user.allEvents) {
       await UserModel.updateOne(
@@ -76,19 +82,30 @@ export async function saveEvent(id: string | null, input: unknown) {
   return {};
 }
 
-/** Replaces the banner with the given image, or removes it when data is null. */
-export async function setBanner(id: string, data: FormData | null) {
-  if (!(await allowed("editEvents", id))) return { error: noPermission };
-  if (!isValidObjectId(id)) return { error: "Event not found" };
+// An event's pictures: where each is kept in storage, and what the browser
+// calls the file it sends.
+const pictures = {
+  banner: { folder: "banners", part: "banner" },
+  paymentQr: { folder: "payment-qr", part: "qr" },
+} as const;
 
-  let banner = "";
+/** Replaces a picture of the event with the given image, or removes it when data is null. */
+async function replacePicture(
+  id: string,
+  picture: keyof typeof pictures,
+  data: FormData | null,
+): Promise<{ error?: string }> {
+  if (!isValidObjectId(id)) return { error: "Event not found" };
+  const { folder, part } = pictures[picture];
+
+  let name = "";
   if (data) {
-    const upload = await readUpload(data.get("banner"), imageTypes);
+    const upload = await readUpload(data.get(part), imageTypes);
     if (!upload.bytes) return { error: upload.error };
-    banner = upload.fileName;
+    name = upload.fileName;
     try {
       await putFile({
-        key: `banners/${banner}`,
+        key: `${folder}/${name}`,
         bytes: upload.bytes,
         type: upload.type,
       });
@@ -100,12 +117,24 @@ export async function setBanner(id: string, data: FormData | null) {
 
   await connectDb();
   // Returns the event as it was before this change.
-  const before = await EventModel.findByIdAndUpdate(id, { banner });
+  const before = await EventModel.findByIdAndUpdate(id, { [picture]: name });
   if (!before) return { error: "Event not found" };
-  if (before.banner) await deleteFiles([`banners/${before.banner}`]);
+  if (before[picture]) await deleteFiles([`${folder}/${before[picture]}`]);
 
   revalidatePath("/admin", "layout");
   return {};
+}
+
+/** Replaces the banner with the given image, or removes it when data is null. */
+export async function setBanner(id: string, data: FormData | null) {
+  if (!(await allowed("editEvents", id))) return { error: noPermission };
+  return replacePicture(id, "banner", data);
+}
+
+/** The same for the image of the payment QR code. */
+export async function setPaymentQr(id: string, data: FormData | null) {
+  if (!(await allowed("editEvents", id))) return { error: noPermission };
+  return replacePicture(id, "paymentQr", data);
 }
 
 export async function approveRegistration(id: string) {
@@ -216,7 +245,7 @@ export async function saveRegistrationForm(id: string, input: unknown) {
   if (!isValidObjectId(id)) return { error: "Event not found" };
 
   await connectDb();
-  const registrationForm = cleanForm(parsed.data);
+  const registrationForm = withStandardFields(cleanForm(parsed.data));
   if (!(await EventModel.findByIdAndUpdate(id, { registrationForm }))) {
     return { error: "Event not found" };
   }

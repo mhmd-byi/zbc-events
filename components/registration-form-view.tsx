@@ -26,13 +26,13 @@ import {
   uploadTypes,
 } from "@/lib/files";
 import {
-  allQuestions,
   answerError,
   type Answers,
-  fixedFieldError,
-  fixedFields,
+  customQuestions,
   type Question,
   type RegistrationForm,
+  standardFieldError,
+  standardFields,
   trapField,
   visibleQuestionIds,
 } from "@/lib/registration-form";
@@ -51,13 +51,10 @@ export function RegistrationFormView({
   onSubmit,
   submitLabel = "Register",
   busyLabel = "Registering…",
-  fixed = true,
 }: {
   definition: RegistrationForm;
   submitLabel?: string;
   busyLabel?: string;
-  /** Ask for name, phone, ITS and email first. Feedback does not. */
-  fixed?: boolean;
   /** Gets the answers as JSON in "values", and each file as "file:<id>". */
   onSubmit: (submission: FormData) => void | Promise<void>;
 }) {
@@ -104,7 +101,7 @@ export function RegistrationFormView({
     its: "",
     email: "",
     answers: Object.fromEntries(
-      allQuestions(definition).map((q) => [
+      customQuestions(definition).map((q) => [
         q.id,
         q.type === "checkboxes" ? [] : "",
       ]),
@@ -119,8 +116,8 @@ export function RegistrationFormView({
     <form.Subscribe selector={(state) => state.values}>
       {(values) => {
         const visible = visibleQuestionIds(definition, values.answers);
-        // The first step always has the fixed fields. A later section with
-        // every question hidden by its conditions is skipped.
+        // The first step is always shown. A later section with every question
+        // hidden by its conditions is skipped.
         const pages = definition.sections.filter(
           (section, i) =>
             i === 0 || section.questions.some((q) => visible.has(q.id)),
@@ -133,14 +130,14 @@ export function RegistrationFormView({
         function next(event: FormEvent) {
           event.preventDefault();
           const found: Record<string, string> = {};
-          if (fixed && index === 0) {
-            for (const { name } of fixedFields) {
-              const error = fixedFieldError(name, values[name]);
-              if (error) found[name] = error;
-            }
-          }
           for (const question of questions) {
-            const error = answerError(question, values.answers[question.id]);
+            const error = question.standard
+              ? standardFieldError(
+                  question.standard,
+                  values[question.standard],
+                  question.required,
+                )
+              : answerError(question, values.answers[question.id]);
             if (error) found[question.id] = error;
           }
           setErrors(found);
@@ -169,45 +166,41 @@ export function RegistrationFormView({
               {section.title && (
                 <h2 className="text-lg font-semibold">{section.title}</h2>
               )}
-              {fixed &&
-                index === 0 &&
-                fixedFields.map(({ name, label, type, autoComplete }) => (
-                  <form.Field key={name} name={name}>
+              {questions.map((question) =>
+                question.standard ? (
+                  <form.Field key={question.id} name={question.standard}>
                     {(field) => (
-                      <Field data-invalid={!!errors[name]}>
-                        <FieldLabel htmlFor={`${formId}-${name}`}>
-                          {label}
-                          <RequiredMark />
-                        </FieldLabel>
-                        <Input
-                          id={`${formId}-${name}`}
-                          type={type}
-                          autoComplete={autoComplete}
-                          value={field.state.value}
-                          onChange={(e) => field.handleChange(e.target.value)}
-                          aria-invalid={!!errors[name]}
-                        />
-                        <FieldError>{errors[name]}</FieldError>
-                      </Field>
+                      <StandardField
+                        id={`${formId}-${question.id}`}
+                        question={question}
+                        value={field.state.value}
+                        onChange={field.handleChange}
+                        error={errors[question.id]}
+                      />
                     )}
                   </form.Field>
-                ))}
-              {questions.map((question) => (
-                <form.Field key={question.id} name={`answers.${question.id}`}>
-                  {(field) => (
-                    <QuestionField
-                      id={`${formId}-${question.id}`}
-                      question={question}
-                      value={field.state.value}
-                      onChange={field.handleChange}
-                      onFile={async (file) =>
-                        field.handleChange(await pickFile(question.id, file))
-                      }
-                      error={errors[question.id]}
-                    />
-                  )}
-                </form.Field>
-              ))}
+                ) : (
+                  <form.Field
+                    key={question.id}
+                    name={`answers.${question.id}`}
+                  >
+                    {(field) => (
+                      <QuestionField
+                        id={`${formId}-${question.id}`}
+                        question={question}
+                        value={field.state.value}
+                        onChange={field.handleChange}
+                        onFile={async (file) =>
+                          field.handleChange(
+                            await pickFile(question.id, file),
+                          )
+                        }
+                        error={errors[question.id]}
+                      />
+                    )}
+                  </form.Field>
+                ),
+              )}
               <div className="flex gap-2">
                 {index > 0 && (
                   <Button
@@ -247,6 +240,43 @@ function RequiredMark() {
   );
 }
 
+/** Name, phone, ITS number or email: kept with the registration itself. */
+function StandardField({
+  id,
+  question,
+  value,
+  onChange,
+  error,
+}: {
+  id: string;
+  question: Question;
+  value: string;
+  onChange: (value: string) => void;
+  error: string | undefined;
+}) {
+  const kind =
+    standardFields.find((field) => field.name === question.standard) ??
+    standardFields[0];
+  return (
+    <Field data-invalid={!!error}>
+      <FieldLabel htmlFor={id}>
+        {question.label || kind.label}
+        {question.required && <RequiredMark />}
+      </FieldLabel>
+      <Input
+        id={id}
+        type={kind.type}
+        autoComplete={kind.autoComplete}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={!!error}
+      />
+      {question.help && <FieldDescription>{question.help}</FieldDescription>}
+      <FieldError>{error}</FieldError>
+    </Field>
+  );
+}
+
 function QuestionField({
   id,
   question,
@@ -270,11 +300,15 @@ function QuestionField({
       {question.required && <RequiredMark />}
     </>
   );
+  const help = question.help && (
+    <FieldDescription>{question.help}</FieldDescription>
+  );
 
   if (question.type === "checkboxes") {
     return (
       <FieldSet>
         <FieldLegend variant="label">{label}</FieldLegend>
+        {help}
         {question.options.map((option) => (
           <Field key={option.id} orientation="horizontal">
             <Checkbox
@@ -309,6 +343,7 @@ function QuestionField({
     return (
       <FieldSet>
         <FieldLegend variant="label">{label}</FieldLegend>
+        {help}
         <RadioGroup
           value={text}
           onValueChange={(next) => onChange(String(next))}
@@ -349,6 +384,7 @@ function QuestionField({
         <FieldDescription>
           {text ? `Selected: ${text}` : "PDF or photo, up to 4 MB"}
         </FieldDescription>
+        {help}
         <FieldError>{error}</FieldError>
       </Field>
     );
@@ -380,6 +416,7 @@ function QuestionField({
           type={question.type === "short" ? "text" : question.type}
         />
       )}
+      {help}
       <FieldError>{error}</FieldError>
     </Field>
   );

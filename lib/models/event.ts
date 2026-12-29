@@ -15,6 +15,8 @@ const schema = new mongoose.Schema(
     // Rupees per person, or null when free. Paid to this UPI ID.
     fee: { type: Number, default: null },
     upiId: { type: String, default: "" },
+    // File name of the payment QR image in storage, or "".
+    paymentQr: { type: String, default: "" },
     // File name of the banner image in storage, or "".
     banner: { type: String, default: "" },
     // Confirmed and pending registrations. Changed only by lib/registrations.ts.

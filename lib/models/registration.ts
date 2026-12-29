@@ -9,10 +9,12 @@ const schema = new mongoose.Schema(
       ref: "Event",
       required: true,
     },
+    // Named by the ITS number when the form does not ask for a name.
     name: { type: String, required: true },
-    phone: { type: String, required: true },
+    // Blank when the form does not ask for it, or the person left it out.
+    phone: { type: String, default: "" },
     its: { type: String, required: true },
-    email: { type: String, required: true },
+    email: { type: String, default: "" },
     // Question and option text as they were when the person registered, so
     // later edits to the form do not change what they answered.
     answers: [

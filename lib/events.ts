@@ -7,7 +7,7 @@ import { EventModel } from "@/lib/models/event";
 import { canSee } from "@/lib/permissions";
 import {
   defaultFeedbackForm,
-  emptyForm,
+  readForm,
   type RegistrationForm,
 } from "@/lib/registration-form";
 
@@ -28,11 +28,10 @@ function toEvent(doc: EventDoc) {
     requiresApproval: doc.requiresApproval ?? false,
     fee: doc.fee ?? null,
     upiId: doc.upiId ?? "",
+    paymentQr: doc.paymentQr ?? "",
     banner: doc.banner ?? "",
     seatsTaken: doc.seatsTaken ?? 0,
-    registrationForm:
-      (doc.registrationForm as RegistrationForm | null | undefined) ??
-      emptyForm(),
+    registrationForm: readForm(doc.registrationForm),
     // Newest first.
     announcements: (doc.announcements ?? [])
       .map((a) => ({

@@ -54,9 +54,12 @@ const emptyEvent: EventInput = {
 export function EventForm({
   id,
   defaultValues = emptyEvent,
+  paymentQr,
 }: {
   id?: string;
   defaultValues?: EventInput;
+  /** File name of the saved payment QR image, or "". */
+  paymentQr?: string;
 }) {
   const router = useRouter();
   // Pages stay in memory after navigating, so element ids must be unique.
@@ -105,6 +108,8 @@ export function EventForm({
                   <FieldError errors={field.state.meta.errors} />
                   {name === "upiId" && (
                     <UpiQrReader
+                      eventId={id}
+                      image={paymentQr}
                       onFound={(upiId) => field.handleChange(upiId)}
                     />
                   )}

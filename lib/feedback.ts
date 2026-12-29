@@ -117,6 +117,7 @@ export async function countAwaitingFeedback(eventId: string) {
   return RegistrationModel.countDocuments({
     ...attendedFilter(eventId),
     gaveFeedback: { $ne: true },
+    email: { $ne: "" },
   });
 }
 

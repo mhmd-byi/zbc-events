@@ -15,6 +15,11 @@ async function AllowedLinks() {
       label: "Dashboard",
       show: can(user, "dashboard"),
     },
+    {
+      href: "/admin/default-form",
+      label: "Default form",
+      show: can(user, "defaultForm"),
+    },
     { href: "/admin/users", label: "Users", show: can(user, "manageUsers") },
     // The main admin's password is set in .env.local.
     { href: "/admin/account", label: "Password", show: !user.isMain },

@@ -101,6 +101,7 @@ async function EditEvent({ id }: { id: string }) {
           <EventForm
             key={event.id}
             id={event.id}
+            paymentQr={event.paymentQr}
             defaultValues={{
               title: event.title,
               description: event.description,

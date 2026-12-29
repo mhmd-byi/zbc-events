@@ -12,11 +12,10 @@ import { clientIp, overLimit } from "@/lib/rate-limit";
 import {
   allQuestions,
   answerError,
-  emptyForm,
-  fixedFieldError,
-  fixedFields,
+  readForm,
   type RegistrationForm,
   type RegistrationStatus,
+  standardFieldError,
   trapField,
   visibleQuestionIds,
 } from "@/lib/registration-form";
@@ -43,8 +42,7 @@ const submissionSchema = z.object({
 
 type EventForm = { registrationForm?: unknown };
 
-const formOf = (event: EventForm) =>
-  (event.registrationForm as RegistrationForm | null) ?? emptyForm();
+const formOf = (event: EventForm) => readForm(event.registrationForm);
 
 function parseJson(text: string): unknown {
   try {
@@ -71,9 +69,14 @@ async function readSubmission(
   if (!parsed.success) return { error: unreadable };
   const values = parsed.data;
 
-  for (const { name, label } of fixedFields) {
-    const problem = fixedFieldError(name, values[name]);
-    if (problem) return { error: `${label}: ${problem}` };
+  // What the form does not ask for stays blank.
+  const standard = { name: "", phone: "", its: "", email: "" };
+  for (const question of allQuestions(form)) {
+    const name = question.standard;
+    if (!name || question.off) continue;
+    const problem = standardFieldError(name, values[name], question.required);
+    if (problem) return { error: `${question.label}: ${problem}` };
+    standard[name] = values[name].trim();
   }
 
   const visible = visibleQuestionIds(form, values.answers);
@@ -81,7 +84,7 @@ async function readSubmission(
   const files: StoredFile[] = [];
   let totalBytes = 0;
   for (const question of allQuestions(form)) {
-    if (!visible.has(question.id)) continue;
+    if (question.standard || !visible.has(question.id)) continue;
     const answer = values.answers[question.id] ?? "";
     const problem = answerError(question, answer);
     if (problem) return { error: `${question.label}: ${problem}` };
@@ -118,10 +121,10 @@ async function readSubmission(
 
   return {
     fields: {
-      name: values.name.trim(),
-      phone: values.phone.trim(),
-      its: values.its.trim(),
-      email: values.email.trim().toLowerCase(),
+      name: standard.name || `ITS ${standard.its}`,
+      phone: standard.phone,
+      its: standard.its,
+      email: standard.email.toLowerCase(),
       answers,
     },
     files,
@@ -188,7 +191,10 @@ export async function registerForEvent(
     error: "This ITS number is already registered for this event",
   };
   // Stops the form being used to flood one inbox with our emails.
-  if (await overLimit(`register-email:${fields.email}`, 10, 60)) {
+  if (
+    fields.email &&
+    (await overLimit(`register-email:${fields.email}`, 10, 60))
+  ) {
     return { error: "Too many registrations with this email. Try later." };
   }
 
@@ -484,6 +490,7 @@ export async function countAwaitingArrival(eventId: string) {
     eventId,
     status: "confirmed",
     checkedInAt: null,
+    email: { $ne: "" },
   });
 }
 

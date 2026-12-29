@@ -106,6 +106,7 @@ async function Ticket({ code }: { code: string }) {
               code={code}
               amount={amountDue}
               upiId={event.upiId}
+              paymentQr={event.paymentQr}
               note={event.title}
               paymentRef={paymentRef}
             />
