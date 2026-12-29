@@ -8,12 +8,25 @@ import { can } from "@/lib/permissions";
 import { countAwaitingArrival } from "@/lib/registrations";
 import { ReminderButton } from "../registrations/reminder-button";
 import { Announcements } from "./announcements";
+import { LinesSkeleton, Loading, TitleSkeleton } from "@/components/skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AnnouncementsPage({
   params,
 }: PageProps<"/admin/events/[id]/announcements">) {
   return (
-    <Suspense fallback={<p>Loading announcements…</p>}>
+    <Suspense fallback={
+        <Loading label="Loading announcements">
+          <TitleSkeleton back subtitle />
+          <Skeleton className="h-28 w-full rounded-[0.875rem]" />
+          <Skeleton className="h-11 w-36" />
+          {[0, 1].map((i) => (
+            <div key={i} className="glass rounded-[1.75rem] p-5">
+              <LinesSkeleton lines={2} />
+            </div>
+          ))}
+        </Loading>
+      }>
       {params.then(({ id }) => (
         <EventAnnouncements id={id} />
       ))}

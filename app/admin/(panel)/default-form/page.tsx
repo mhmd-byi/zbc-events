@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getDefaultForm } from "@/lib/default-form";
 import { FormBuilder } from "../events/[id]/form/form-builder";
+import { FormBuilderSkeleton, Loading } from "@/components/skeletons";
 
 export default function DefaultFormPage() {
   return (
@@ -12,7 +13,11 @@ export default function DefaultFormPage() {
           does not change events that already exist.
         </p>
       </div>
-      <Suspense fallback={<p>Loading form…</p>}>
+      <Suspense fallback={
+          <Loading label="Loading the form">
+            <FormBuilderSkeleton />
+          </Loading>
+        }>
         <DefaultForm />
       </Suspense>
     </>

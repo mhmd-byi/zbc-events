@@ -22,12 +22,26 @@ import {
   countRegistrationsByEvent,
   noRegistrations,
 } from "@/lib/registrations";
+import { Loading, TableSkeleton } from "@/components/skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function DashboardPage() {
   return (
     <>
       <h1 className="text-large-title">Dashboard</h1>
-      <Suspense fallback={<p>Loading numbers…</p>}>
+      <Suspense fallback={
+          <Loading label="Loading the numbers">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+              {Array.from({ length: 5 }, (_, i) => (
+                <div key={i} className="glass flex flex-col gap-3 rounded-[1.25rem] p-4">
+                  <Skeleton className="h-3 w-20" />
+                  <Skeleton className="h-8 w-12" />
+                </div>
+              ))}
+            </div>
+            <TableSkeleton rows={4} columns={5} />
+          </Loading>
+        }>
         <Overview />
       </Suspense>
     </>

@@ -13,6 +13,7 @@ import { cleanAbout } from "@/lib/rich-text";
 import { AboutSection } from "./about-section";
 import { FindTicket } from "./find-ticket";
 import { RegisterForm } from "./register-form";
+import { EventPageSkeleton } from "@/components/skeletons";
 
 export default function EventPage({ params }: PageProps<"/events/[id]">) {
   return (
@@ -20,7 +21,7 @@ export default function EventPage({ params }: PageProps<"/events/[id]">) {
       <Link href="/" className="self-center">
         <Logo height={72} />
       </Link>
-      <Suspense fallback={<p>Loading event…</p>}>
+      <Suspense fallback={<EventPageSkeleton />}>
         {params.then(({ id }) => (
           <EventDetails id={id} />
         ))}

@@ -12,12 +12,24 @@ import {
 import { listRegistrations } from "@/lib/registrations";
 import { RegistrationsTable } from "./registrations-table";
 import { ReminderButton } from "./reminder-button";
+import { Loading, TableSkeleton, TitleSkeleton } from "@/components/skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function RegistrationsPage({
   params,
 }: PageProps<"/admin/events/[id]/registrations">) {
   return (
-    <Suspense fallback={<p>Loading registrations…</p>}>
+    <Suspense fallback={
+        <Loading label="Loading registrations">
+          <TitleSkeleton back subtitle />
+          <div className="flex flex-wrap gap-2">
+            <Skeleton className="h-10 w-64 max-w-full rounded-[0.875rem]" />
+            <Skeleton className="h-10 w-40 rounded-[0.875rem]" />
+            <Skeleton className="ml-auto h-10 w-40" />
+          </div>
+          <TableSkeleton rows={6} columns={5} />
+        </Loading>
+      }>
       {params.then(({ id }) => (
         <Registrations id={id} />
       ))}

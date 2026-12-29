@@ -1,12 +1,17 @@
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { PasswordForm } from "./password-form";
+import { FormSkeleton, Loading } from "@/components/skeletons";
 
 export default function AccountPage() {
   return (
     <>
       <h1 className="text-large-title">Change password</h1>
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={
+          <Loading label="Loading">
+            <FormSkeleton fields={3} />
+          </Loading>
+        }>
         <Account />
       </Suspense>
     </>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { logout } from "../login/actions";
@@ -63,7 +64,15 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           >
             <Logo height={28} />
           </Link>
-          <Suspense fallback={<NavLinks links={[eventsLink]} pathname="" />}>
+          <Suspense
+            fallback={
+              <>
+                <NavLinks links={[eventsLink]} pathname="" />
+                <Skeleton className="h-9 w-28 max-sm:w-9" />
+                <Skeleton className="h-9 w-20 max-sm:w-9" />
+              </>
+            }
+          >
             <AllowedLinks />
           </Suspense>
           <form action={logout} className="ml-auto shrink-0">

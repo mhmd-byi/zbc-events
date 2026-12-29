@@ -13,6 +13,7 @@ import { allowed } from "@/lib/auth";
 import { formatIst } from "@/lib/datetime";
 import { listEvents } from "@/lib/events";
 import { StatusBadge } from "./status-badge";
+import { Loading, TableSkeleton } from "@/components/skeletons";
 
 export default function EventsPage() {
   return (
@@ -23,7 +24,11 @@ export default function EventsPage() {
           <NewEventLink />
         </Suspense>
       </div>
-      <Suspense fallback={<p>Loading events…</p>}>
+      <Suspense fallback={
+          <Loading label="Loading events">
+            <TableSkeleton rows={5} columns={4} />
+          </Loading>
+        }>
         <EventList />
       </Suspense>
     </>

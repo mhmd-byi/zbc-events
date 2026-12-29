@@ -5,12 +5,20 @@ import { Card, CardContent } from "@/components/ui/card";
 import { requirePermission } from "@/lib/auth";
 import { getEvent } from "@/lib/events";
 import { WalkInForm } from "./walk-in-form";
+import { FormSkeleton, Loading, TitleSkeleton } from "@/components/skeletons";
 
 export default function WalkInPage({
   params,
 }: PageProps<"/admin/events/[id]/walk-in">) {
   return (
-    <Suspense fallback={<p>Loading form…</p>}>
+    <Suspense fallback={
+        <Loading label="Loading the walk-in form">
+          <TitleSkeleton back subtitle />
+          <div className="glass rounded-[1.75rem] p-5">
+            <FormSkeleton fields={5} />
+          </div>
+        </Loading>
+      }>
       {params.then(({ id }) => (
         <WalkIn id={id} />
       ))}

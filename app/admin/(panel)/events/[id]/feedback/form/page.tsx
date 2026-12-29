@@ -4,12 +4,18 @@ import { Suspense } from "react";
 import { requirePermission } from "@/lib/auth";
 import { getEvent } from "@/lib/events";
 import { FormBuilder } from "../../form/form-builder";
+import { FormBuilderSkeleton, Loading, TitleSkeleton } from "@/components/skeletons";
 
 export default function FeedbackFormPage({
   params,
 }: PageProps<"/admin/events/[id]/feedback/form">) {
   return (
-    <Suspense fallback={<p>Loading form…</p>}>
+    <Suspense fallback={
+        <Loading label="Loading the feedback form">
+          <TitleSkeleton back subtitle />
+          <FormBuilderSkeleton />
+        </Loading>
+      }>
       {params.then(({ id }) => (
         <EditFeedbackForm id={id} />
       ))}

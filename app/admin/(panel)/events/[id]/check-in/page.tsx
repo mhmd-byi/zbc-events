@@ -7,12 +7,32 @@ import { formatIst } from "@/lib/datetime";
 import { getEvent } from "@/lib/events";
 import { listForDoor } from "@/lib/registrations";
 import { CheckIn } from "./check-in";
+import { Loading, TitleSkeleton } from "@/components/skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function CheckInPage({
   params,
 }: PageProps<"/admin/events/[id]/check-in">) {
   return (
-    <Suspense fallback={<p>Loading check-in…</p>}>
+    <Suspense fallback={
+        <Loading label="Loading check-in">
+          <TitleSkeleton back subtitle />
+          <Skeleton className="h-11 w-36" />
+          <Skeleton className="h-11 w-full rounded-[0.875rem] md:h-10" />
+          <div className="glass flex flex-col rounded-[1.5rem] px-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="flex items-center justify-between gap-3 border-b border-foreground/[0.07] py-3 last:border-0">
+                <div className="flex flex-1 flex-col gap-2">
+                  <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="h-3 w-1/3" />
+                  <Skeleton className="h-6 w-20" />
+                </div>
+                <Skeleton className="h-8 w-24" />
+              </div>
+            ))}
+          </div>
+        </Loading>
+      }>
       {params.then(({ id }) => (
         <Door id={id} />
       ))}

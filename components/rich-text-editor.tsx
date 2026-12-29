@@ -19,6 +19,8 @@ import {
   Undo2Icon,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { LinesSkeleton } from "@/components/skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 import { imageTypes } from "@/lib/files";
 
 const html = (editor: Editor) => (editor.isEmpty ? "" : editor.getHTML());
@@ -79,9 +81,19 @@ export function RichTextEditor({
       {editor ? (
         <Toolbar editor={editor} onUpload={onUpload} />
       ) : (
-        <div className="h-[2.875rem] border-b border-input" />
+        // The editor starts in the browser: its shape until then.
+        <div className="flex gap-1.5 border-b border-input p-1.5" aria-hidden="true">
+          {Array.from({ length: 9 }, (_, i) => (
+            <Skeleton key={i} className="size-8" />
+          ))}
+        </div>
       )}
       <EditorContent editor={editor} />
+      {!editor && (
+        <div className="min-h-48 px-3.5 py-3">
+          <LinesSkeleton lines={3} />
+        </div>
+      )}
     </div>
   );
 }

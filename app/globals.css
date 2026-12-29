@@ -83,6 +83,9 @@
     0 14px 40px -14px rgb(1 83 133 / 0.28);
   --glass-blur: blur(28px) saturate(180%);
   --field-bg: rgb(255 255 255 / 0.7);
+  /* Placeholders while content loads, with a soft light passing over them. */
+  --skeleton: rgb(1 40 70 / 0.075);
+  --skeleton-shine: rgb(1 40 70 / 0.02);
 
   /* The wallpaper: Sky, Lagoon and Lilac light falling on Paper. */
   --wall-sky: rgb(90 176 230 / 0.45);
@@ -129,6 +132,8 @@
     --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.3),
       0 18px 44px -16px rgb(0 0 0 / 0.7);
     --field-bg: rgb(255 255 255 / 0.07);
+    --skeleton: rgb(255 255 255 / 0.08);
+    --skeleton-shine: rgb(255 255 255 / 0.17);
 
     --wall-sky: rgb(1 83 133 / 0.55);
     --wall-lagoon: rgb(20 110 120 / 0.35);
@@ -163,6 +168,33 @@
     inset 0 1px 0 var(--glass-edge),
     0 0 0 1px var(--glass-line),
     var(--glass-shadow);
+}
+
+/* A placeholder shape while content loads. */
+@utility skeleton {
+  background-image: linear-gradient(
+    100deg,
+    var(--skeleton) 30%,
+    var(--skeleton-shine) 50%,
+    var(--skeleton) 70%
+  );
+  background-size: 300% 100%;
+  animation: skeleton-shine 1.8s ease-in-out infinite;
+}
+
+@keyframes skeleton-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
 }
 
 /* iOS text styles: Large Title (34/41) and Title 2 (22/28). */

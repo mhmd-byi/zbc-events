@@ -11,12 +11,27 @@ import { EventForm } from "../event-form";
 import { BannerField } from "./banner-field";
 import { StatusBadge } from "../status-badge";
 import { StatusButton } from "./status-button";
+import { FormSkeleton, Loading } from "@/components/skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function EditEventPage({
   params,
 }: PageProps<"/admin/events/[id]">) {
   return (
-    <Suspense fallback={<p>Loading event…</p>}>
+    <Suspense fallback={
+        <Loading label="Loading the event">
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-9 w-48" />
+            <Skeleton className="h-6 w-20" />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {["w-36", "w-28", "w-32", "w-24", "w-28"].map((width, i) => (
+              <Skeleton key={i} className={`h-10 ${width}`} />
+            ))}
+          </div>
+          <FormSkeleton fields={8} />
+        </Loading>
+      }>
       {params.then(({ id }) => (
         <EditEvent id={id} />
       ))}

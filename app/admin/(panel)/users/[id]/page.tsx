@@ -3,12 +3,24 @@ import { BackLink } from "@/components/back-link";
 import { Suspense } from "react";
 import { getAccessChoices, getManageableUser } from "@/lib/users";
 import { UserForm } from "../user-form";
+import { ChecksSkeleton, FormSkeleton, Loading, TitleSkeleton } from "@/components/skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function EditUserPage({
   params,
 }: PageProps<"/admin/users/[id]">) {
   return (
-    <Suspense fallback={<p>Loading user…</p>}>
+    <Suspense fallback={
+        <Loading label="Loading the user">
+          <TitleSkeleton back />
+          <FormSkeleton fields={3} button={false} />
+          <Skeleton className="h-5 w-36" />
+          <ChecksSkeleton rows={6} />
+          <Skeleton className="h-5 w-48" />
+          <ChecksSkeleton rows={3} />
+          <Skeleton className="h-11 w-36" />
+        </Loading>
+      }>
       {params.then(({ id }) => (
         <EditUser id={id} />
       ))}

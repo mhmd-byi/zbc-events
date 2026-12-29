@@ -20,12 +20,26 @@ import {
 import { can } from "@/lib/permissions";
 import { ExportButton } from "./export-button";
 import { FeedbackSettings } from "./settings";
+import { ChecksSkeleton, LinesSkeleton, Loading, TitleSkeleton } from "@/components/skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function FeedbackResultsPage({
   params,
 }: PageProps<"/admin/events/[id]/feedback">) {
   return (
-    <Suspense fallback={<p>Loading feedback…</p>}>
+    <Suspense fallback={
+        <Loading label="Loading feedback">
+          <TitleSkeleton back subtitle />
+          <ChecksSkeleton rows={2} />
+          <Skeleton className="h-10 w-64 max-w-full" />
+          {[0, 1].map((i) => (
+            <div key={i} className="glass flex flex-col gap-4 rounded-[1.75rem] p-5">
+              <Skeleton className="h-5 w-1/2" />
+              <LinesSkeleton lines={3} />
+            </div>
+          ))}
+        </Loading>
+      }>
       {params.then(({ id }) => (
         <Results id={id} />
       ))}

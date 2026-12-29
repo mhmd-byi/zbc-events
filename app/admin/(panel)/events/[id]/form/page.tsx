@@ -4,12 +4,18 @@ import { Suspense } from "react";
 import { requirePermission } from "@/lib/auth";
 import { getEvent } from "@/lib/events";
 import { FormBuilder } from "./form-builder";
+import { FormBuilderSkeleton, Loading, TitleSkeleton } from "@/components/skeletons";
 
 export default function RegistrationFormPage({
   params,
 }: PageProps<"/admin/events/[id]/form">) {
   return (
-    <Suspense fallback={<p>Loading form…</p>}>
+    <Suspense fallback={
+        <Loading label="Loading the registration form">
+          <TitleSkeleton back />
+          <FormBuilderSkeleton />
+        </Loading>
+      }>
       {params.then(({ id }) => (
         <EditRegistrationForm id={id} />
       ))}

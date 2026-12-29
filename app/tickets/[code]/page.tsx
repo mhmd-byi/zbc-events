@@ -10,6 +10,7 @@ import { formatIst } from "@/lib/datetime";
 import type { RegistrationStatus } from "@/lib/registration-form";
 import { getTicket } from "@/lib/tickets";
 import { Payment } from "./payment";
+import { TicketSkeleton } from "@/components/skeletons";
 
 const states: Record<RegistrationStatus, { title: string; text: string }> = {
   confirmed: {
@@ -36,7 +37,7 @@ export default function TicketPage({ params }: PageProps<"/tickets/[code]">) {
       <Link href="/" className="self-center">
         <Logo height={72} />
       </Link>
-      <Suspense fallback={<p>Loading your ticket…</p>}>
+      <Suspense fallback={<TicketSkeleton />}>
         {params.then(({ code }) => (
           <Ticket code={code} />
         ))}

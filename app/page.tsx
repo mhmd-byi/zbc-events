@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { EventFacts } from "@/components/event-facts";
 import { Logo } from "@/components/logo";
 import { listPublishedEvents } from "@/lib/events";
+import { EventCardSkeleton, Loading } from "@/components/skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Home() {
   return (
@@ -11,7 +13,13 @@ export default function Home() {
       <div className="flex justify-center">
         <Logo height={96} />
       </div>
-      <Suspense fallback={<p className="text-muted-foreground">Loading events…</p>}>
+      <Suspense fallback={
+          <Loading label="Loading events" className="gap-4">
+            <Skeleton className="h-9 w-64 max-w-full" />
+            <EventCardSkeleton />
+            <EventCardSkeleton />
+          </Loading>
+        }>
         <Events />
       </Suspense>
     </main>

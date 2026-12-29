@@ -5,6 +5,7 @@ import { Logo } from "@/components/logo";
 import { Card, CardContent } from "@/components/ui/card";
 import { getTicket } from "@/lib/tickets";
 import { FeedbackForm } from "./feedback-form";
+import { FormSkeleton, Loading, TitleSkeleton } from "@/components/skeletons";
 
 export default function FeedbackPage({
   params,
@@ -14,7 +15,14 @@ export default function FeedbackPage({
       <Link href="/" className="self-center">
         <Logo height={72} />
       </Link>
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={
+          <Loading label="Loading the feedback form">
+            <TitleSkeleton subtitle />
+            <div className="glass rounded-[1.75rem] p-5">
+              <FormSkeleton fields={3} />
+            </div>
+          </Loading>
+        }>
         {params.then(({ code }) => (
           <Feedback code={code} />
         ))}

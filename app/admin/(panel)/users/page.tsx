@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/table";
 import { permissions } from "@/lib/permissions";
 import { listManageableUsers } from "@/lib/users";
+import { Loading, TableSkeleton } from "@/components/skeletons";
 
 export default function UsersPage() {
   return (
@@ -21,7 +22,11 @@ export default function UsersPage() {
           New user
         </Link>
       </div>
-      <Suspense fallback={<p>Loading users…</p>}>
+      <Suspense fallback={
+          <Loading label="Loading users">
+            <TableSkeleton rows={4} columns={3} />
+          </Loading>
+        }>
         <UserList />
       </Suspense>
     </>
