@@ -5,6 +5,7 @@ import { ArrowDownIcon, ArrowUpIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { RegistrationFormView } from "@/components/registration-form-view";
+import { DragHandle, SortableList } from "@/components/sortable-list";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -202,41 +203,55 @@ export function FormBuilder({
                       )}
                     </div>
 
-                    {questions.map((question, q) => (
-                      <QuestionEditor
-                        key={question.id}
-                        types={types}
-                        question={question}
-                        sources={conditionSources(values, question.id)}
-                        onChange={(next) =>
-                          setQuestions(
-                            questions.map((x) =>
-                              x.id === next.id ? next : x,
-                            ),
-                          )
-                        }
-                        onMoveUp={
-                          q > 0
-                            ? () => setQuestions(swap(questions, q, q - 1))
-                            : undefined
-                        }
-                        onMoveDown={
-                          q < questions.length - 1
-                            ? () => setQuestions(swap(questions, q, q + 1))
-                            : undefined
-                        }
-                        onRemove={
-                          question.standard
-                            ? undefined
-                            : () =>
-                                setQuestions(
-                                  questions.filter(
-                                    (x) => x.id !== question.id,
-                                  ),
-                                )
-                        }
-                      />
-                    ))}
+                    <SortableList
+                      items={questions}
+                      onReorder={setQuestions}
+                      noun="question"
+                      nameOf={(question, position) =>
+                        question.label || `Question ${position}`
+                      }
+                      className="flex flex-col gap-3"
+                      renderItem={(question, q, handle) => (
+                        <QuestionEditor
+                          dragHandle={
+                            <DragHandle
+                              handle={handle}
+                              label={`Move question ${q + 1}`}
+                            />
+                          }
+                          types={types}
+                          question={question}
+                          sources={conditionSources(values, question.id)}
+                          onChange={(next) =>
+                            setQuestions(
+                              questions.map((x) =>
+                                x.id === next.id ? next : x,
+                              ),
+                            )
+                          }
+                          onMoveUp={
+                            q > 0
+                              ? () => setQuestions(swap(questions, q, q - 1))
+                              : undefined
+                          }
+                          onMoveDown={
+                            q < questions.length - 1
+                              ? () => setQuestions(swap(questions, q, q + 1))
+                              : undefined
+                          }
+                          onRemove={
+                            question.standard
+                              ? undefined
+                              : () =>
+                                  setQuestions(
+                                    questions.filter(
+                                      (x) => x.id !== question.id,
+                                    ),
+                                  )
+                          }
+                        />
+                      )}
+                    />
 
                     <Button
                       type="button"

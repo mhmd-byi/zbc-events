@@ -1,5 +1,5 @@
-import { ArrowDownIcon, ArrowUpIcon, Trash2Icon, XIcon } from "lucide-react";
-import { useId } from "react";
+import { ArrowDownIcon, ArrowUpIcon, Trash2Icon } from "lucide-react";
+import { type ReactNode, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -13,6 +13,7 @@ import {
   questionTypeLabels,
   type QuestionType,
 } from "@/lib/registration-form";
+import { OptionList } from "./option-list";
 
 export function QuestionEditor({
   types,
@@ -22,6 +23,7 @@ export function QuestionEditor({
   onMoveUp,
   onMoveDown,
   onRemove,
+  dragHandle,
 }: {
   /** The kinds of question this form allows. */
   types: QuestionType[];
@@ -33,6 +35,8 @@ export function QuestionEditor({
   onMoveDown?: () => void;
   /** Left out for the standard fields, which cannot be deleted. */
   onRemove?: () => void;
+  /** The grip for dragging the question to another position. */
+  dragHandle?: ReactNode;
 }) {
   const id = useId();
   const set = (changes: Partial<Question>) =>
@@ -50,12 +54,15 @@ export function QuestionEditor({
     <Card className={question.off ? "opacity-60" : undefined}>
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Input
-            aria-label="Question"
-            placeholder="Question"
-            value={question.label}
-            onChange={(e) => set({ label: e.target.value })}
-          />
+          <div className="flex min-w-0 flex-1 items-center gap-1">
+            {dragHandle}
+            <Input
+              aria-label="Question"
+              placeholder="Question"
+              value={question.label}
+              onChange={(e) => set({ label: e.target.value })}
+            />
+          </div>
           {standard ? (
             <p className="self-center text-sm text-muted-foreground">
               Standard field
@@ -99,37 +106,7 @@ export function QuestionEditor({
 
         {hasOptions(question.type) && (
           <div className="flex flex-col gap-2">
-            {question.options.map((option, i) => (
-              <div key={option.id} className="flex gap-2">
-                <Input
-                  aria-label={`Option ${i + 1}`}
-                  placeholder={`Option ${i + 1}`}
-                  value={option.label}
-                  onChange={(e) =>
-                    setOptions(
-                      question.options.map((o) =>
-                        o.id === option.id
-                          ? { ...o, label: e.target.value }
-                          : o,
-                      ),
-                    )
-                  }
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Remove option ${i + 1}`}
-                  onClick={() =>
-                    setOptions(
-                      question.options.filter((o) => o.id !== option.id),
-                    )
-                  }
-                >
-                  <XIcon />
-                </Button>
-              </div>
-            ))}
+            <OptionList options={question.options} onChange={setOptions} />
             <Button
               type="button"
               variant="link"
