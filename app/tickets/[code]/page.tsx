@@ -32,7 +32,7 @@ const states: Record<RegistrationStatus, { title: string; text: string }> = {
 
 export default function TicketPage({ params }: PageProps<"/tickets/[code]">) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-8">
+    <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 pt-8 pb-20">
       <Link href="/" className="self-center">
         <Logo height={72} />
       </Link>
@@ -88,7 +88,7 @@ async function Ticket({ code }: { code: string }) {
       <Card>
         <CardContent className="flex flex-col items-center gap-4 text-center">
           <div className="flex flex-col gap-1">
-            <h1 className="text-xl font-semibold">{state.title}</h1>
+            <h1 className="text-title">{state.title}</h1>
             <p className="text-muted-foreground">{state.text}</p>
           </div>
           {qr && (
@@ -98,7 +98,7 @@ async function Ticket({ code }: { code: string }) {
               width={256}
               height={256}
               unoptimized
-              className="rounded-lg"
+              className="rounded-2xl bg-white p-1.5"
             />
           )}
           {owes && (
@@ -117,9 +117,8 @@ async function Ticket({ code }: { code: string }) {
           </div>
           <div>
             <p className="font-medium">{event.title}</p>
-            <p className="text-muted-foreground">
-              {formatIst(event.startsAt)} · {event.venue}
-            </p>
+            <p className="text-muted-foreground">{formatIst(event.startsAt)}</p>
+            <p className="text-muted-foreground">{event.venue}</p>
           </div>
           {checkedInAt && (
             <p className="font-medium">Checked in {formatIst(checkedInAt)}</p>

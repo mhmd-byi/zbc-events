@@ -79,7 +79,8 @@ export function FormBuilder({
 
   return (
     <>
-      <div className="sticky top-0 z-10 flex justify-between gap-2 bg-background py-2">
+      {/* Floats under the tab bar while the form scrolls. */}
+      <div className="glass sticky top-[4.75rem] z-20 flex justify-between gap-2 rounded-full p-1.5">
         <Button
           type="button"
           variant="outline"
@@ -136,7 +137,7 @@ export function FormBuilder({
                 return (
                   <section
                     key={section.id}
-                    className="flex flex-col gap-3 rounded-xl border p-3"
+                    className="flex flex-col gap-3 rounded-[2rem] bg-foreground/[0.035] p-3 ring-1 ring-foreground/[0.06]"
                   >
                     <div className="flex gap-1">
                       <Input

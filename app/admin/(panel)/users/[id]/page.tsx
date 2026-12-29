@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BackLink } from "@/components/back-link";
 import { Suspense } from "react";
 import { getAccessChoices, getManageableUser } from "@/lib/users";
 import { UserForm } from "../user-form";
@@ -25,13 +25,8 @@ async function EditUser({ id }: { id: string }) {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <Link
-          href="/admin/users"
-          className="text-sm text-primary hover:underline"
-        >
-          ← Users
-        </Link>
-        <h1 className="text-2xl font-semibold">{name}</h1>
+        <BackLink href="/admin/users">Users</BackLink>
+        <h1 className="text-large-title">{name}</h1>
       </div>
       <UserForm
         key={user.id}

@@ -26,7 +26,7 @@ import {
 export default function DashboardPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold">Dashboard</h1>
+      <h1 className="text-large-title">Dashboard</h1>
       <Suspense fallback={<p>Loading numbers…</p>}>
         <Overview />
       </Suspense>

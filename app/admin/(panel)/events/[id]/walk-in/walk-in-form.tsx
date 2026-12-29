@@ -46,7 +46,7 @@ export function WalkInForm({
         onSubmit={(submission) => add(submission, false)}
       />
       {full && (
-        <div role="alert" className="flex flex-col gap-3 rounded-lg border p-4">
+        <div role="alert" className="glass flex flex-col gap-3 rounded-[1.25rem] p-4">
           <p className="font-medium">{full.message}</p>
           <div className="flex gap-2">
             <Button

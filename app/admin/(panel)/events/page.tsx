@@ -18,7 +18,7 @@ export default function EventsPage() {
   return (
     <>
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Events</h1>
+        <h1 className="text-large-title">Events</h1>
         <Suspense>
           <NewEventLink />
         </Suspense>

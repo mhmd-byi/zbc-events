@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BackLink } from "@/components/back-link";
 import { Suspense } from "react";
 import { requirePermission } from "@/lib/auth";
 import { getEvent } from "@/lib/events";
@@ -25,13 +25,8 @@ async function EditFeedbackForm({ id }: { id: string }) {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <Link
-          href={`/admin/events/${event.id}/feedback`}
-          className="text-sm text-primary hover:underline"
-        >
-          ← Feedback
-        </Link>
-        <h1 className="text-2xl font-semibold">Feedback form</h1>
+        <BackLink href={`/admin/events/${event.id}/feedback`}>Feedback</BackLink>
+        <h1 className="text-large-title">Feedback form</h1>
         <p className="text-muted-foreground">{event.title}</p>
       </div>
       <FormBuilder

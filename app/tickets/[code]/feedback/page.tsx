@@ -10,7 +10,7 @@ export default function FeedbackPage({
   params,
 }: PageProps<"/tickets/[code]/feedback">) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-8 pb-20">
       <Link href="/" className="self-center">
         <Logo height={72} />
       </Link>
@@ -40,7 +40,7 @@ async function Feedback({ code }: { code: string }) {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Feedback</h1>
+        <h1 className="text-large-title">Feedback</h1>
         <p className="text-muted-foreground">{event.title}</p>
       </div>
 

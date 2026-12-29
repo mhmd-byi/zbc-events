@@ -1,3 +1,4 @@
+import { LogOutIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/logo";
@@ -5,59 +6,75 @@ import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { logout } from "../login/actions";
+import { type NavLink, NavBar, NavLinks } from "./nav-bar";
 
-/** The other sections, for those who may open them. */
+const eventsLink: NavLink = {
+  href: "/admin/events",
+  label: "Events",
+  icon: "events",
+};
+
+/** The sections this person may open. */
 async function AllowedLinks() {
   const user = await requireUser();
-  const links = [
+  const links: (NavLink & { show: boolean })[] = [
+    { ...eventsLink, show: true },
     {
       href: "/admin/dashboard",
       label: "Dashboard",
+      icon: "dashboard",
       show: can(user, "dashboard"),
     },
     {
       href: "/admin/default-form",
       label: "Default form",
+      icon: "defaultForm",
       show: can(user, "defaultForm"),
     },
-    { href: "/admin/users", label: "Users", show: can(user, "manageUsers") },
+    {
+      href: "/admin/users",
+      label: "Users",
+      icon: "users",
+      show: can(user, "manageUsers"),
+    },
     // The main admin's password is set in .env.local.
-    { href: "/admin/account", label: "Password", show: !user.isMain },
+    {
+      href: "/admin/account",
+      label: "Password",
+      icon: "password",
+      show: !user.isMain,
+    },
   ];
 
-  return links
-    .filter((link) => link.show)
-    .map((link) => (
-      <Link key={link.href} href={link.href} className="hover:text-primary">
-        {link.label}
-      </Link>
-    ));
+  return (
+    <NavBar links={links.filter((link) => link.show).map(({ show, ...link }) => link)} />
+  );
 }
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <>
-      <header className="flex items-center justify-between gap-4 border-b bg-card px-4 py-3">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <Link href="/admin/events">
-            <Logo height={40} />
+      {/* A floating glass bar, as in iOS. */}
+      <header className="sticky top-3 z-30 mx-auto mt-3 w-full max-w-5xl px-3">
+        <div className="glass flex items-center gap-1 rounded-full p-1.5 pl-4">
+          <Link
+            href="/admin/events"
+            className="mr-1 shrink-0 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:mr-3"
+          >
+            <Logo height={28} />
           </Link>
-          <nav className="flex flex-wrap gap-4 text-sm font-medium">
-            <Link href="/admin/events" className="hover:text-primary">
-              Events
-            </Link>
-            <Suspense>
-              <AllowedLinks />
-            </Suspense>
-          </nav>
+          <Suspense fallback={<NavLinks links={[eventsLink]} pathname="" />}>
+            <AllowedLinks />
+          </Suspense>
+          <form action={logout} className="ml-auto shrink-0">
+            <Button type="submit" variant="ghost" className="h-9 px-3">
+              <LogOutIcon aria-hidden="true" />
+              <span className="max-sm:sr-only">Log out</span>
+            </Button>
+          </form>
         </div>
-        <form action={logout}>
-          <Button type="submit" variant="outline">
-            Log out
-          </Button>
-        </form>
       </header>
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-8 pb-20">
         {children}
       </main>
     </>

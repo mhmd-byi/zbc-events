@@ -13,12 +13,13 @@ function getQueryClient() {
   return browserQueryClient;
 }
 
-// Toasts take the app's colors and follow the system's light or dark setting.
+// Toasts are glass like the rest of the app, and follow the system's light or
+// dark setting. The blur is added in globals.css.
 const toastColors = {
-  "--normal-bg": "var(--popover)",
+  "--normal-bg": "var(--glass-bg-strong)",
   "--normal-text": "var(--popover-foreground)",
-  "--normal-border": "var(--border)",
-  "--border-radius": "var(--radius)",
+  "--normal-border": "var(--glass-line)",
+  "--border-radius": "1.25rem",
 } as CSSProperties;
 
 export function Providers({ children }: { children: ReactNode }) {

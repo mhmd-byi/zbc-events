@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BackLink } from "@/components/back-link";
 import { Suspense } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { requirePermission } from "@/lib/auth";
@@ -26,13 +26,8 @@ async function WalkIn({ id }: { id: string }) {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <Link
-          href={`/admin/events/${event.id}/check-in`}
-          className="text-sm text-primary hover:underline"
-        >
-          ← Check-in
-        </Link>
-        <h1 className="text-2xl font-semibold">Walk-in</h1>
+        <BackLink href={`/admin/events/${event.id}/check-in`}>Check-in</BackLink>
+        <h1 className="text-large-title">Walk-in</h1>
         <p className="text-muted-foreground">{event.title}</p>
       </div>
 

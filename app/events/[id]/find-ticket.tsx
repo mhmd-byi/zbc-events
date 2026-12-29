@@ -38,7 +38,7 @@ export function FindTicket({
   });
 
   return (
-    <details>
+    <details className="glass rounded-[1.5rem] px-5 py-4">
       <summary className="cursor-pointer font-medium text-primary">
         Already registered? Get your ticket
       </summary>

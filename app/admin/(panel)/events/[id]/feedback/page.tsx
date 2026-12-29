@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BackLink } from "@/components/back-link";
 import { Suspense } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -52,13 +53,8 @@ async function Results({ id }: { id: string }) {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <Link
-          href={`/admin/events/${event.id}`}
-          className="text-sm text-primary hover:underline"
-        >
-          ← {event.title}
-        </Link>
-        <h1 className="text-2xl font-semibold">Feedback</h1>
+        <BackLink href={`/admin/events/${event.id}`}>{event.title}</BackLink>
+        <h1 className="text-large-title">Feedback</h1>
         {canView && (
           <p className="text-muted-foreground">
             {responses.length} answered · {attended} attended

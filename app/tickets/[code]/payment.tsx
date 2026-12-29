@@ -52,7 +52,7 @@ export async function Payment({
         width={224}
         height={224}
         unoptimized
-        className="rounded-lg"
+        className="rounded-2xl bg-white p-1.5"
       />
       <p className="break-all">
         UPI ID: <strong>{upiId}</strong>
@@ -72,7 +72,7 @@ export async function Payment({
             width={224}
             height={224}
             unoptimized
-            className="h-auto w-56 rounded-lg"
+            className="h-auto w-56 rounded-2xl bg-white p-1.5"
           />
         </>
       )}

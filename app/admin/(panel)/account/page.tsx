@@ -5,7 +5,7 @@ import { PasswordForm } from "./password-form";
 export default function AccountPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold">Change password</h1>
+      <h1 className="text-large-title">Change password</h1>
       <Suspense fallback={<p>Loading…</p>}>
         <Account />
       </Suspense>

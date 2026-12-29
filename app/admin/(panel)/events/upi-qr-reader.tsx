@@ -110,7 +110,7 @@ export function UpiQrReader({
           width={160}
           height={160}
           unoptimized
-          className="h-auto w-40 rounded-lg border"
+          className="h-auto w-40 rounded-2xl bg-white p-1.5"
         />
       )}
       <Input

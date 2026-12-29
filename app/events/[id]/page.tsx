@@ -1,7 +1,9 @@
+import { cn } from "cn";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { EventFacts } from "@/components/event-facts";
 import { Logo } from "@/components/logo";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatIst } from "@/lib/datetime";
@@ -12,7 +14,7 @@ import { RegisterForm } from "./register-form";
 
 export default function EventPage({ params }: PageProps<"/events/[id]">) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-8 pb-20">
       <Link href="/" className="self-center">
         <Logo height={72} />
       </Link>
@@ -52,30 +54,37 @@ async function EventDetails({ id }: { id: string }) {
           height={900}
           unoptimized
           loading="eager"
-          className="h-auto w-full rounded-xl"
+          className="h-auto w-full rounded-[2rem]"
         />
       )}
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">{event.title}</h1>
-        <p className="text-muted-foreground">
-          {formatIst(event.startsAt)}
-          {event.endsAt && ` to ${formatIst(event.endsAt)}`}
-          {" · "}
-          {event.venue}
-        </p>
-        {event.fee && (
-          <p className="font-medium">
-            Fee: ₹{event.fee} per person, paid by UPI after you register.
-          </p>
+      {/* Over a banner, the details sit on glass that overlaps its lower edge. */}
+      <div
+        className={cn(
+          "glass flex flex-col gap-3 rounded-[1.75rem] p-5",
+          event.banner && "relative mx-2 -mt-20 sm:mx-6",
         )}
+      >
+        <h1 className="text-large-title">{event.title}</h1>
+        <EventFacts
+          startsAt={event.startsAt}
+          endsAt={event.endsAt}
+          venue={event.venue}
+          fee={
+            event.fee
+              ? `₹${event.fee} per person, paid by UPI after you register`
+              : null
+          }
+        />
         {event.description && (
-          <p className="whitespace-pre-wrap">{event.description}</p>
+          <p className="max-w-prose leading-relaxed whitespace-pre-wrap">
+            {event.description}
+          </p>
         )}
       </div>
 
       {event.announcements.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">Announcements</h2>
+          <h2 className="text-title">Announcements</h2>
           {event.announcements.map((announcement) => (
             <Card key={announcement.id} size="sm">
               <CardContent className="flex flex-col gap-1">

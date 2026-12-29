@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -84,7 +85,7 @@ export function CheckIn({
       )}
 
       {ask && (
-        <div role="alert" className="flex flex-col gap-3 rounded-lg border p-4">
+        <div role="alert" className="glass flex flex-col gap-3 rounded-[1.25rem] p-4">
           <p className="font-medium">{ask.message}</p>
           <div className="flex gap-2">
             <Button
@@ -116,7 +117,12 @@ export function CheckIn({
           No one matches. Add them as a walk-in.
         </p>
       )}
-      <ul className="flex flex-col divide-y">
+      <ul
+        className={cn(
+          "flex flex-col divide-y divide-foreground/[0.07]",
+          matches.length > 0 && "glass rounded-[1.5rem] px-4",
+        )}
+      >
         {matches.map((person) => (
           <li
             key={person.id}
