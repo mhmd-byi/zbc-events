@@ -26,6 +26,8 @@ import {
   answerError,
   type Answers,
   customQuestions,
+  OTHER,
+  otherKey,
   type Question,
   type RegistrationForm,
   standardFieldError,
@@ -98,9 +100,10 @@ export function RegistrationFormView({
     its: "",
     email: "",
     answers: Object.fromEntries(
-      customQuestions(definition).map((q) => [
-        q.id,
-        q.type === "checkboxes" ? [] : "",
+      customQuestions(definition).flatMap((q) => [
+        [q.id, q.type === "checkboxes" ? [] : ""],
+        // What they type when they choose "Other".
+        ...(q.other ? [[otherKey(q.id), ""]] : []),
       ]),
     ),
   };
@@ -134,7 +137,11 @@ export function RegistrationFormView({
                   values[question.standard],
                   question.required,
                 )
-              : answerError(question, values.answers[question.id]);
+              : answerError(
+                  question,
+                  values.answers[question.id],
+                  String(values.answers[otherKey(question.id)] ?? ""),
+                );
             if (error) found[question.id] = error;
           }
           setErrors(found);
@@ -190,6 +197,15 @@ export function RegistrationFormView({
                         onFile={async (file) =>
                           field.handleChange(
                             await pickFile(question.id, file),
+                          )
+                        }
+                        other={String(
+                          values.answers[otherKey(question.id)] ?? "",
+                        )}
+                        onOther={(text) =>
+                          form.setFieldValue(
+                            `answers.${otherKey(question.id)}`,
+                            text,
                           )
                         }
                         error={errors[question.id]}
@@ -280,6 +296,8 @@ function QuestionField({
   value,
   onChange,
   onFile,
+  other,
+  onOther,
   error,
 }: {
   id: string;
@@ -287,6 +305,9 @@ function QuestionField({
   value: string | string[] | undefined;
   onChange: (value: string | string[]) => void;
   onFile: (file: File | null) => void;
+  /** What they typed for "Other". */
+  other: string;
+  onOther: (text: string) => void;
   error: string | undefined;
 }) {
   const text = typeof value === "string" ? value : "";
@@ -299,6 +320,17 @@ function QuestionField({
   );
   const help = question.help && (
     <FieldDescription>{question.help}</FieldDescription>
+  );
+  // Shown once "Other" is chosen, for their own answer.
+  const otherInput = (
+    <Input
+      aria-label={`${question.label || "Your answer"}: Other`}
+      placeholder="Type your answer"
+      maxLength={500}
+      value={other}
+      onChange={(e) => onOther(e.target.value)}
+      aria-invalid={!!error}
+    />
   );
 
   if (question.type === "checkboxes") {
@@ -324,6 +356,23 @@ function QuestionField({
             </FieldLabel>
           </Field>
         ))}
+        {question.other && (
+          <Field orientation="horizontal">
+            <Checkbox
+              id={`${id}-${OTHER}`}
+              checked={selected.includes(OTHER)}
+              onCheckedChange={(checked) =>
+                onChange(
+                  checked
+                    ? [...selected, OTHER]
+                    : selected.filter((item) => item !== OTHER),
+                )
+              }
+            />
+            <FieldLabel htmlFor={`${id}-${OTHER}`}>Other</FieldLabel>
+          </Field>
+        )}
+        {selected.includes(OTHER) && otherInput}
         <FieldError>{error}</FieldError>
       </FieldSet>
     );
@@ -332,7 +381,10 @@ function QuestionField({
   if (question.type === "choice" || question.type === "rating") {
     const choices =
       question.type === "choice"
-        ? question.options
+        ? [
+            ...question.options,
+            ...(question.other ? [{ id: OTHER, label: "Other" }] : []),
+          ]
         : Array.from({ length: question.ratingMax }, (_, i) => ({
             id: String(i + 1),
             label: String(i + 1),
@@ -361,6 +413,7 @@ function QuestionField({
             </Field>
           ))}
         </RadioGroup>
+        {question.type === "choice" && text === OTHER && otherInput}
         <FieldError>{error}</FieldError>
       </FieldSet>
     );
@@ -403,10 +456,13 @@ function QuestionField({
           id={id}
           className="w-full"
           value={text}
-          options={question.options.map((option) => ({
-            value: option.id,
-            label: option.label,
-          }))}
+          options={[
+            ...question.options.map((option) => ({
+              value: option.id,
+              label: option.label,
+            })),
+            ...(question.other ? [{ value: OTHER, label: "Other" }] : []),
+          ]}
           onValueChange={onChange}
           aria-invalid={!!error}
         />
@@ -416,6 +472,7 @@ function QuestionField({
           type={question.type === "short" ? "text" : question.type}
         />
       )}
+      {question.type === "dropdown" && text === OTHER && otherInput}
       {help}
       <FieldError>{error}</FieldError>
     </Field>

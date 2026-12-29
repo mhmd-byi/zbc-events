@@ -9,6 +9,8 @@ import { RegistrationModel } from "@/lib/models/registration";
 import {
   allQuestions,
   answerError,
+  answerText,
+  otherKey,
   defaultFeedbackForm,
   type RegistrationForm,
   visibleQuestionIds,
@@ -61,16 +63,16 @@ export async function submitFeedback(
   for (const question of allQuestions(form)) {
     if (!visible.has(question.id)) continue;
     const answer = parsed.data.answers[question.id] ?? "";
-    const problem = answerError(question, answer);
+    const typed = parsed.data.answers[otherKey(question.id)];
+    const other = typeof typed === "string" ? typed : "";
+    const problem = answerError(question, answer, other);
     if (problem) return { error: `${question.label}: ${problem}` };
     if (answer.length === 0) continue;
 
-    const text = (value: string) =>
-      question.options.find((o) => o.id === value)?.label ?? value.trim();
     answers.push({
       questionId: question.id,
       question: question.label,
-      answer: Array.isArray(answer) ? answer.map(text) : text(answer),
+      answer: answerText(question, answer, other),
     });
   }
   if (answers.length === 0) return { error: "Answer at least one question" };

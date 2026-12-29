@@ -61,6 +61,8 @@ const questionSchema = z
     ratingMax: z.number().int().min(3).max(10),
     /** Show only when an earlier question has this option selected. */
     showIf: z.object({ questionId: idSchema, optionId: idSchema }).nullable(),
+    /** Questions with options only: an "Other" choice where people type. */
+    other: z.boolean().optional(),
   })
   .refine((q) => !hasOptions(q.type) || q.options.length > 0, {
     message: "Add at least one option",
@@ -81,6 +83,12 @@ export type RegistrationForm = z.infer<typeof registrationFormSchema>;
 export type Section = RegistrationForm["sections"][number];
 export type Question = Section["questions"][number];
 export type Answers = Record<string, string | string[]>;
+
+/** The value of the "Other" choice. Option ids are made by newId, never this. */
+export const OTHER = "other";
+
+/** Where the words typed for "Other" are kept among the answers. */
+export const otherKey = (questionId: string) => `${questionId}_other`;
 
 /** A short random id. Call from event handlers, not during rendering. */
 export function newId() {
@@ -208,16 +216,19 @@ export function cleanForm(form: RegistrationForm): RegistrationForm {
   return {
     sections: form.sections.map((section) => ({
       ...section,
-      questions: section.questions.map((question) => {
+      questions: section.questions.map(({ other, ...question }) => {
         const conditionHolds = conditionSources(form, question.id).some(
           (source) =>
             source.id === question.showIf?.questionId &&
             source.options.some((o) => o.id === question.showIf?.optionId),
         );
+        const options = hasOptions(question.type);
         return {
           ...question,
-          options: hasOptions(question.type) ? question.options : [],
+          options: options ? question.options : [],
           showIf: conditionHolds ? question.showIf : null,
+          // Kept only where it applies, so it is never saved as empty.
+          ...(options && other ? { other: true } : {}),
         };
       }),
     })),
@@ -239,10 +250,14 @@ export function visibleQuestionIds(form: RegistrationForm, answers: Answers) {
   return visible;
 }
 
-/** The problem with an answer, or "" when it is fine. */
+/**
+ * The problem with an answer, or "" when it is fine. other is what was typed
+ * for the "Other" choice.
+ */
 export function answerError(
   question: Question,
   answer: string | string[] = "",
+  other = "",
 ) {
   const empty =
     typeof answer === "string" ? !answer.trim() : answer.length === 0;
@@ -253,11 +268,20 @@ export function answerError(
   if (Array.isArray(answer) !== (question.type === "checkboxes")) {
     return "Check this answer";
   }
+  const otherChosen = !!question.other && values.includes(OTHER);
   if (
     hasOptions(question.type) &&
-    !values.every((value) => question.options.some((o) => o.id === value))
+    !values.every(
+      (value) =>
+        question.options.some((o) => o.id === value) ||
+        (value === OTHER && question.other),
+    )
   ) {
     return "Choose from the listed options";
+  }
+  if (otherChosen && !other.trim()) return "Type your answer for Other";
+  if (otherChosen && other.trim().length > 500) {
+    return "Keep the Other answer under 500 characters";
   }
   if (question.type === "number" && !Number.isFinite(Number(answer))) {
     return "Enter a number";
@@ -273,6 +297,19 @@ export function answerError(
     return "Choose a rating";
   }
   return "";
+}
+
+/** An answer in words: option names, and what was typed for "Other". */
+export function answerText(
+  question: Question,
+  answer: string | string[],
+  other: string,
+) {
+  const text = (value: string) =>
+    value === OTHER && question.other
+      ? other.trim()
+      : (question.options.find((o) => o.id === value)?.label ?? value.trim());
+  return Array.isArray(answer) ? answer.map(text) : text(answer);
 }
 
 // A form field people never see. Only a script that fills everything in sends

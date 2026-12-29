@@ -12,6 +12,8 @@ import { clientIp, overLimit } from "@/lib/rate-limit";
 import {
   allQuestions,
   answerError,
+  answerText,
+  otherKey,
   readForm,
   type RegistrationForm,
   type RegistrationStatus,
@@ -86,7 +88,9 @@ async function readSubmission(
   for (const question of allQuestions(form)) {
     if (question.standard || !visible.has(question.id)) continue;
     const answer = values.answers[question.id] ?? "";
-    const problem = answerError(question, answer);
+    const typed = values.answers[otherKey(question.id)];
+    const other = typeof typed === "string" ? typed : "";
+    const problem = answerError(question, answer, other);
     if (problem) return { error: `${question.label}: ${problem}` };
     if (answer.length === 0) continue;
 
@@ -110,12 +114,10 @@ async function readSubmission(
       continue;
     }
 
-    const text = (value: string) =>
-      question.options.find((o) => o.id === value)?.label ?? value.trim();
     answers.push({
       questionId: question.id,
       question: question.label,
-      answer: Array.isArray(answer) ? answer.map(text) : text(answer),
+      answer: answerText(question, answer, other),
     });
   }
 

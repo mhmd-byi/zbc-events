@@ -1,4 +1,10 @@
-import { ArrowDownIcon, ArrowUpIcon, Trash2Icon } from "lucide-react";
+import {
+  ArrowDownAZIcon,
+  ArrowDownIcon,
+  ArrowDownZAIcon,
+  ArrowUpIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -42,6 +48,18 @@ export function QuestionEditor({
   const set = (changes: Partial<Question>) =>
     onChange({ ...question, ...changes });
   const setOptions = (options: Question["options"]) => set({ options });
+  /** Puts the options in alphabetical order, or the reverse. */
+  const sortOptions = (direction: 1 | -1) =>
+    setOptions(
+      [...question.options].sort(
+        (a, b) =>
+          direction *
+          a.label.localeCompare(b.label, "en-IN", {
+            numeric: true,
+            sensitivity: "base",
+          }),
+      ),
+    );
   // Name, phone, ITS number and email: kept with the registration itself, so
   // their kind and conditions are fixed. Only the ITS number must stay as is.
   const standard = !!question.standard;
@@ -107,16 +125,55 @@ export function QuestionEditor({
         {hasOptions(question.type) && (
           <div className="flex flex-col gap-2">
             <OptionList options={question.options} onChange={setOptions} />
-            <Button
-              type="button"
-              variant="link"
-              className="self-start px-0"
-              onClick={() =>
-                setOptions([...question.options, { id: newId(), label: "" }])
-              }
-            >
-              Add option
-            </Button>
+            {question.other && (
+              <p className="pl-10 text-sm text-muted-foreground">
+                Other (people type their own answer)
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Button
+                type="button"
+                variant="link"
+                className="px-0"
+                onClick={() =>
+                  setOptions([...question.options, { id: newId(), label: "" }])
+                }
+              >
+                Add option
+              </Button>
+              {question.options.length > 1 && (
+                <>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => sortOptions(1)}
+                  >
+                    <ArrowDownAZIcon aria-hidden="true" />
+                    Sort A to Z
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => sortOptions(-1)}
+                  >
+                    <ArrowDownZAIcon aria-hidden="true" />
+                    Sort Z to A
+                  </Button>
+                </>
+              )}
+            </div>
+            <Field orientation="horizontal">
+              <Checkbox
+                id={`${id}-other`}
+                checked={!!question.other}
+                onCheckedChange={(other) => set({ other })}
+              />
+              <FieldLabel htmlFor={`${id}-other`}>
+                Add “Other”, where people type their own answer
+              </FieldLabel>
+            </Field>
           </div>
         )}
 
