@@ -41,7 +41,12 @@ export async function putFile({ key, bytes, type }: StoredFile) {
   const response = await request(key, {
     method: "PUT",
     body: bytes,
-    headers: { "Content-Type": type },
+    headers: {
+      "Content-Type": type,
+      // Next's fetch passes the body on as a stream, which is sent without a
+      // length, and R2 refuses such an upload (411 Length Required).
+      "Content-Length": String(bytes.byteLength),
+    },
   });
   if (!response.ok) {
     throw new Error(`R2 refused the upload (${response.status})`);
