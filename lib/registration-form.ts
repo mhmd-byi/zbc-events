@@ -57,7 +57,8 @@ const questionSchema = z
     standard: z.enum(standardNames).optional(),
     /** Standard fields only: not asked at all. */
     off: z.boolean().optional(),
-    options: z.array(optionSchema).max(50),
+    // Long lists, such as business sub-categories, need room.
+    options: z.array(optionSchema).max(500),
     ratingMax: z.number().int().min(3).max(10),
     /** Show only when an earlier question has this option selected. */
     showIf: z.object({ questionId: idSchema, optionId: idSchema }).nullable(),

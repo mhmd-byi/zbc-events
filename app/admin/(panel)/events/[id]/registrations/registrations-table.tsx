@@ -196,8 +196,8 @@ export function RegistrationsTable({
 }: {
   canManage: boolean;
   rows: RegistrationRow[];
-  /** One Excel column each. */
-  questions: { id: string; label: string }[];
+  /** One Excel column each, holding the answer to any of its questions. */
+  questions: { ids: string[]; label: string }[];
   fileName: string;
 }) {
   const shownColumns = canManage ? columns : viewColumns;
@@ -244,7 +244,7 @@ export function RegistrationsTable({
         original.paymentProof ? "Yes" : "",
         ...questions.map(
           (question) =>
-            original.answers.find((a) => a.questionId === question.id)
+            original.answers.find((a) => question.ids.includes(a.questionId))
               ?.answer ?? "",
         ),
       ]);

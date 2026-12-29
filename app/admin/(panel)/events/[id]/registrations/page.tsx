@@ -35,13 +35,18 @@ async function Registrations({ id }: { id: string }) {
     registrations.filter((r) => r.status === status).length;
 
   // The form's current questions in order, then any that people answered
-  // before they were removed from it.
-  const questions = new Map(
-    customQuestions(event.registrationForm).map((q) => [q.id, q.label]),
-  );
+  // before they were removed from it. Questions with the same wording share
+  // a column: they are one question asked in different cases, such as the
+  // sub-category that follows each category.
+  const columns = new Map<string, string[]>();
+  const addColumn = (id: string, label: string) => {
+    const ids = columns.get(label) ?? [];
+    if (!ids.includes(id)) columns.set(label, [...ids, id]);
+  };
+  for (const q of customQuestions(event.registrationForm)) addColumn(q.id, q.label);
   for (const { answers } of registrations) {
     for (const { questionId, question } of answers) {
-      if (!questions.has(questionId)) questions.set(questionId, question);
+      addColumn(questionId, question);
     }
   }
 
@@ -91,7 +96,7 @@ async function Registrations({ id }: { id: string }) {
               sharedRef: (uses.get(registration.paymentRef) ?? 0) > 1,
             }),
           )}
-          questions={Array.from(questions, ([id, label]) => ({ id, label }))}
+          questions={Array.from(columns, ([label, ids]) => ({ ids, label }))}
           fileName={`${event.title} registrations`.replace(
             /[\\/:*?"<>|]+/g,
             " ",
