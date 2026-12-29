@@ -27,7 +27,7 @@ const templates = {
   },
   payment: {
     subject: "Pay to confirm your seat",
-    text: "A seat is held for you. Pay by UPI and enter the reference number on your ticket page. The organizers then confirm your seat.",
+    text: "A seat is held for you. Pay by UPI, then send a screenshot of the payment from your ticket page. The organizers then confirm your seat.",
     link: "ticket",
   },
   cancelled: {

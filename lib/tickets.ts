@@ -4,6 +4,7 @@ import { isValidObjectId } from "mongoose";
 import { connection } from "next/server";
 import { z } from "zod";
 import { connectDb } from "@/lib/db";
+import { imageTypes } from "@/lib/files";
 import { getPublicEvent } from "@/lib/events";
 import { EventModel } from "@/lib/models/event";
 import { RegistrationModel } from "@/lib/models/registration";
@@ -12,6 +13,7 @@ import {
   type RegistrationStatus,
   standardFieldError,
 } from "@/lib/registration-form";
+import { deleteFiles, putFile, readUpload } from "@/lib/storage";
 
 // A ticket code is the registration's id followed by a signature, so codes
 // cannot be guessed or made up and nothing extra has to be stored. It is signed
@@ -104,33 +106,66 @@ export async function getTicket(code: string) {
     checkedInAt: registration.checkedInAt ?? null,
     amountDue: registration.amountDue ?? 0,
     paymentRef: registration.paymentRef ?? "",
+    sentScreenshot: !!registration.paymentProof,
     gaveFeedback: registration.gaveFeedback ?? false,
     event,
   };
 }
 
-// UPI calls this the UTR or reference number. It is always 12 digits.
-const paymentRefSchema = z.string().trim().regex(/^\d{12}$/);
-
-/** Records what a visitor says they paid. The organizer still has to check it. */
-export async function savePaymentRef(
+/**
+ * Records a visitor's proof of payment: a screenshot, and the reference number
+ * if they typed it. The organizer still has to check it. Sending again
+ * replaces what was sent before.
+ */
+export async function savePayment(
   code: string,
-  input: unknown,
+  data: unknown,
 ): Promise<{ error?: string }> {
   const id = readTicketCode(code);
-  const ref = paymentRefSchema.safeParse(input);
-  if (!ref.success) {
-    return { error: "Enter the 12-digit UPI reference number (UTR)" };
-  }
-  const notWaiting = {
-    error: "This registration is not waiting for a payment",
-  };
-  if (!id) return notWaiting;
+  const notWaiting = "This registration is not waiting for a payment";
+  if (!id) return { error: notWaiting };
+  if (!(data instanceof FormData)) return { error: "Attach the screenshot again" };
 
+  // UPI calls this the UTR or reference number. It is always 12 digits.
+  const ref = String(data.get("ref") ?? "").trim();
+  if (ref && !/^\d{12}$/.test(ref)) {
+    return {
+      error: "The reference number (UTR) has 12 digits. Leave it blank if you don't have it.",
+    };
+  }
+  const file = data.get("screenshot");
+  if (!(file instanceof File) || file.size === 0) {
+    return { error: "Attach a screenshot of the payment" };
+  }
+  // Anyone holding the ticket can send, so limit how often, to protect storage.
+  if (await overLimit(`payment:${id}`, 10, 60)) {
+    return { error: "Too many attempts. Try again in an hour." };
+  }
+
+  const waiting = { _id: id, status: "pending" as const, amountDue: { $gt: 0 } };
   await connectDb();
-  const updated = await RegistrationModel.findOneAndUpdate(
-    { _id: id, status: "pending", amountDue: { $gt: 0 } },
-    { paymentRef: ref.data },
-  );
-  return updated ? {} : notWaiting;
+  const registration = await RegistrationModel.findOne(waiting, "eventId").lean();
+  if (!registration) return { error: notWaiting };
+
+  const upload = await readUpload(file, imageTypes);
+  if (!upload.bytes) return { error: upload.error };
+  const key = `uploads/${registration.eventId}/${upload.fileName}`;
+  try {
+    await putFile({ key, bytes: upload.bytes, type: upload.type });
+  } catch (error) {
+    console.error(error);
+    return { error: "The screenshot could not be uploaded. Please try again." };
+  }
+
+  // Returns the registration as it was, so the old screenshot can go.
+  const before = await RegistrationModel.findOneAndUpdate(waiting, {
+    paymentProof: key,
+    paymentRef: ref,
+  });
+  if (!before) {
+    await deleteFiles([key]);
+    return { error: notWaiting };
+  }
+  if (before.paymentProof) await deleteFiles([before.paymentProof]);
+  return {};
 }

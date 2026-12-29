@@ -5,10 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
+import { Select } from "@/components/ui/select";
 import {
   hasOptions,
   newId,
@@ -64,11 +61,15 @@ export function QuestionEditor({
               Standard field
             </p>
           ) : (
-            <NativeSelect
+            <Select
               aria-label="Question type"
               value={question.type}
-              onChange={(e) => {
-                const type = e.target.value as QuestionType;
+              options={types.map((type) => ({
+                value: type,
+                label: questionTypeLabels[type],
+              }))}
+              onValueChange={(next) => {
+                const type = next as QuestionType;
                 const needsOption =
                   hasOptions(type) && question.options.length === 0;
                 set({
@@ -78,13 +79,7 @@ export function QuestionEditor({
                     : question.options,
                 });
               }}
-            >
-              {types.map((type) => (
-                <NativeSelectOption key={type} value={type}>
-                  {questionTypeLabels[type]}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            />
           )}
         </div>
 
@@ -157,43 +152,38 @@ export function QuestionEditor({
         {question.type === "rating" && (
           <Field orientation="horizontal">
             <FieldLabel htmlFor={`${id}-max`}>Highest rating</FieldLabel>
-            <NativeSelect
+            <Select
               id={`${id}-max`}
-              value={question.ratingMax}
-              onChange={(e) => set({ ratingMax: Number(e.target.value) })}
-            >
-              {[3, 4, 5, 6, 7, 8, 9, 10].map((max) => (
-                <NativeSelectOption key={max} value={max}>
-                  {max}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+              className="min-w-24"
+              value={String(question.ratingMax)}
+              options={[3, 4, 5, 6, 7, 8, 9, 10].map((max) => ({
+                value: String(max),
+                label: String(max),
+              }))}
+              onValueChange={(max) => set({ ratingMax: Number(max) })}
+            />
           </Field>
         )}
 
         {!standard && sources.length > 0 && (
-          <NativeSelect
+          <Select
             aria-label="When to show this question"
             className="w-full"
             value={condition}
-            onChange={(e) => {
-              const [questionId, optionId] = e.target.value.split(":");
+            options={[
+              { value: "", label: "Always show" },
+              ...sources.flatMap((source) =>
+                source.options.map((option) => ({
+                  value: `${source.id}:${option.id}`,
+                  label: `Show only if “${source.label || "Untitled"}” is “${option.label || "Untitled"}”`,
+                })),
+              ),
+            ]}
+            onValueChange={(next) => {
+              const [questionId, optionId] = next.split(":");
               set({ showIf: optionId ? { questionId, optionId } : null });
             }}
-          >
-            <NativeSelectOption value="">Always show</NativeSelectOption>
-            {sources.flatMap((source) =>
-              source.options.map((option) => (
-                <NativeSelectOption
-                  key={`${source.id}:${option.id}`}
-                  value={`${source.id}:${option.id}`}
-                >
-                  Show only if “{source.label || "Untitled"}” is “
-                  {option.label || "Untitled"}”
-                </NativeSelectOption>
-              )),
-            )}
-          </NativeSelect>
+          />
         )}
 
         <div className="flex items-center justify-between">

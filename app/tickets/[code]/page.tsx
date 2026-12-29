@@ -49,7 +49,8 @@ async function Ticket({ code }: { code: string }) {
   const ticket = await getTicket(code);
   if (!ticket) notFound();
 
-  const { event, status, checkedInAt, amountDue, paymentRef } = ticket;
+  const { event, status, checkedInAt, amountDue, paymentRef, sentScreenshot } =
+    ticket;
   const feedbackOpen =
     !!checkedInAt &&
     status !== "cancelled" &&
@@ -68,14 +69,15 @@ async function Ticket({ code }: { code: string }) {
         : "This event has been cancelled.",
     };
   } else if (owes) {
-    state = paymentRef
+    state =
+      sentScreenshot || paymentRef
       ? {
           title: "Payment being checked",
           text: "The organizers will confirm your seat once they find your payment. Your QR code will appear here then.",
         }
       : {
           title: "Pay to confirm your seat",
-          text: "A seat is held for you. Pay by UPI, then enter the reference number below.",
+          text: "A seat is held for you. Pay by UPI, then send a screenshot of the payment below.",
         };
   }
   const qr =
@@ -109,6 +111,7 @@ async function Ticket({ code }: { code: string }) {
               paymentQr={event.paymentQr}
               note={event.title}
               paymentRef={paymentRef}
+              sentScreenshot={sentScreenshot}
             />
           )}
           <div>

@@ -157,7 +157,12 @@ async function removeCancelled(eventId: string, its: string) {
     its,
     status: "cancelled",
   }).lean();
-  if (old) await deleteFiles(old.answers.map((answer) => answer.fileKey));
+  if (old) {
+    await deleteFiles([
+      ...old.answers.map((answer) => answer.fileKey),
+      old.paymentProof,
+    ]);
+  }
 }
 
 /** Open to visitors. */
@@ -512,6 +517,7 @@ export async function listRegistrations(eventId: string) {
     walkIn: doc.walkIn ?? false,
     amountDue: doc.amountDue ?? 0,
     paymentRef: doc.paymentRef ?? "",
+    paymentProof: doc.paymentProof ?? "",
     answers: doc.answers.map(({ questionId, question, answer, fileKey }) => ({
       questionId: String(questionId),
       question: String(question),

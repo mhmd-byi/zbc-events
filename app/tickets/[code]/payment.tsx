@@ -11,6 +11,7 @@ export async function Payment({
   paymentQr,
   note,
   paymentRef,
+  sentScreenshot,
 }: {
   code: string;
   amount: number;
@@ -19,16 +20,24 @@ export async function Payment({
   paymentQr: string;
   note: string;
   paymentRef: string;
+  sentScreenshot: boolean;
 }) {
-  if (paymentRef) {
+  if (sentScreenshot || paymentRef) {
     return (
       <>
         <p>
-          You sent reference number <strong>{paymentRef}</strong>.
+          {sentScreenshot ? "You sent a screenshot of your payment" : "You sent"}
+          {paymentRef && (
+            <>
+              {sentScreenshot ? " and reference number " : " reference number "}
+              <strong>{paymentRef}</strong>
+            </>
+          )}
+          .
         </p>
         <details className="w-full">
           <summary className="cursor-pointer text-primary">
-            Wrong number? Send it again
+            Sent the wrong one? Send it again
           </summary>
           <div className="pt-3">
             <PaymentForm code={code} />

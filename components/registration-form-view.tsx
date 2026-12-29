@@ -13,10 +13,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
+import { Select } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -402,14 +399,17 @@ function QuestionField({
       {question.type === "paragraph" ? (
         <Textarea {...props} rows={4} />
       ) : question.type === "dropdown" ? (
-        <NativeSelect {...props} className="w-full">
-          <NativeSelectOption value="">Choose…</NativeSelectOption>
-          {question.options.map((option) => (
-            <NativeSelectOption key={option.id} value={option.id}>
-              {option.label}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+        <Select
+          id={id}
+          className="w-full"
+          value={text}
+          options={question.options.map((option) => ({
+            value: option.id,
+            label: option.label,
+          }))}
+          onValueChange={onChange}
+          aria-invalid={!!error}
+        />
       ) : (
         <Input
           {...props}

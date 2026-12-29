@@ -154,9 +154,9 @@
   }
 }
 
-/* Floating surfaces: bars, sheets and captions. */
+/* Floating surfaces: bars, sheets and captions. Set --glass-fill to thicken one. */
 @utility glass {
-  background-color: var(--glass-bg);
+  background-color: var(--glass-fill, var(--glass-bg));
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
   box-shadow:

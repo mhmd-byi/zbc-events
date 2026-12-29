@@ -13,10 +13,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
+import { Select } from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -49,6 +46,8 @@ export type RegistrationRow = {
   walkIn: boolean;
   amountDue: number;
   paymentRef: string;
+  /** Where their payment screenshot is stored, or "". */
+  paymentProof: string;
   /** Someone else in this event sent the same reference number. */
   sharedRef: boolean;
   answers: {
@@ -145,7 +144,7 @@ const columns = helper.columns([
         name={row.original.name}
         status={row.original.status}
         hasFee={row.original.amountDue > 0}
-        hasReference={!!row.original.paymentRef}
+        sentPayment={!!row.original.paymentRef || !!row.original.paymentProof}
       />
     ),
   }),
@@ -161,12 +160,25 @@ function PaymentNote({ row }: { row: RegistrationRow }) {
     ? `UTR ${row.paymentRef}`
     : row.walkIn
       ? "at the door"
-      : row.status === "confirmed"
-        ? "no reference"
-        : "not paid";
+      : row.paymentProof
+        ? ""
+        : row.status === "confirmed"
+          ? "no screenshot"
+          : "not paid";
   return (
     <p className="text-muted-foreground">
-      ₹{row.amountDue} · {state}
+      ₹{row.amountDue}
+      {state && ` · ${state}`}
+      {row.paymentProof && (
+        <a
+          href={`/admin/files/${row.paymentProof}`}
+          target="_blank"
+          rel="noreferrer"
+          className="block text-primary underline"
+        >
+          Payment screenshot
+        </a>
+      )}
       {row.sharedRef && (
         <span className="block text-destructive">
           Same number as another person
@@ -215,6 +227,7 @@ export function RegistrationsTable({
         "Walk-in",
         "Fee",
         "UPI reference",
+        "Payment screenshot",
         ...questions.map((question) => question.label),
       ];
       const body = shown.map(({ original }) => [
@@ -228,6 +241,7 @@ export function RegistrationsTable({
         original.walkIn ? "Yes" : "No",
         original.amountDue ? String(original.amountDue) : "",
         original.paymentRef,
+        original.paymentProof ? "Yes" : "",
         ...questions.map(
           (question) =>
             original.answers.find((a) => a.questionId === question.id)
@@ -251,18 +265,18 @@ export function RegistrationsTable({
           value={String(table.state.globalFilter ?? "")}
           onChange={(e) => table.setGlobalFilter(e.target.value)}
         />
-        <NativeSelect
+        <Select
           aria-label="Filter by status"
           value={String(statusColumn?.getFilterValue() ?? "")}
-          onChange={(e) => statusColumn?.setFilterValue(e.target.value)}
-        >
-          <NativeSelectOption value="">All statuses</NativeSelectOption>
-          {registrationStatuses.map((status) => (
-            <NativeSelectOption key={status} value={status}>
-              {statuses[status].label}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+          options={[
+            { value: "", label: "All statuses" },
+            ...registrationStatuses.map((status) => ({
+              value: status,
+              label: statuses[status].label,
+            })),
+          ]}
+          onValueChange={(status) => statusColumn?.setFilterValue(status)}
+        />
         <Button
           variant="outline"
           className="ml-auto"

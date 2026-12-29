@@ -35,8 +35,10 @@ const schema = new mongoose.Schema(
     },
     // The fee in rupees when they registered. 0 for a free event.
     amountDue: { type: Number, default: 0 },
-    // The UPI reference number they entered after paying.
+    // The UPI reference number they entered after paying, if they did.
     paymentRef: { type: String, default: "" },
+    // Where the screenshot of their payment is stored, or "".
+    paymentProof: { type: String, default: "" },
     // When they arrived at the event.
     checkedInAt: { type: Date, default: null },
     // Set without saying which answer is theirs.

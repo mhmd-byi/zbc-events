@@ -11,14 +11,14 @@ export function RegistrationActions({
   name,
   status,
   hasFee,
-  hasReference,
+  sentPayment,
 }: {
   id: string;
   name: string;
   status: RegistrationStatus;
   hasFee: boolean;
-  /** They have sent a payment reference number. */
-  hasReference: boolean;
+  /** They have sent a payment screenshot or reference number. */
+  sentPayment: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   if (status === "cancelled") return null;
@@ -43,8 +43,8 @@ export function RegistrationActions({
           size="sm"
           disabled={pending}
           onClick={() => {
-            const question = `${name} has not sent a payment reference. Confirm anyway?`;
-            if (hasFee && !hasReference && !window.confirm(question)) return;
+            const question = `${name} has not sent proof of payment. Confirm anyway?`;
+            if (hasFee && !sentPayment && !window.confirm(question)) return;
             run(approveRegistration, "Registration confirmed");
           }}
         >
