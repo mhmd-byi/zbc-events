@@ -14,15 +14,19 @@ export default function FeedbackPage({
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-8 pb-20">
       <Link href="/" className="self-center">
         <Logo height={72} />
+        <br />
+        <h1 className="text-large-title">ZBC Indore</h1>
       </Link>
-      <Suspense fallback={
+      <Suspense
+        fallback={
           <Loading label="Loading the feedback form">
             <TitleSkeleton subtitle />
             <div className="glass rounded-[1.75rem] p-5">
               <FormSkeleton fields={3} />
             </div>
           </Loading>
-        }>
+        }
+      >
         {params.then(({ code }) => (
           <Feedback code={code} />
         ))}

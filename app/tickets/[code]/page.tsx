@@ -36,6 +36,8 @@ export default function TicketPage({ params }: PageProps<"/tickets/[code]">) {
     <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 pt-8 pb-20">
       <Link href="/" className="self-center">
         <Logo height={72} />
+        <br />
+        <h1 className="text-large-title">ZBC Indore</h1>
       </Link>
       <Suspense fallback={<TicketSkeleton />}>
         {params.then(({ code }) => (
@@ -72,14 +74,14 @@ async function Ticket({ code }: { code: string }) {
   } else if (owes) {
     state =
       sentScreenshot || paymentRef
-      ? {
-          title: "Payment being checked",
-          text: "The organizers will confirm your seat once they find your payment. Your QR code will appear here then.",
-        }
-      : {
-          title: "Pay to confirm your seat",
-          text: "A seat is held for you. Pay by UPI, then send a screenshot of the payment below.",
-        };
+        ? {
+            title: "Payment being checked",
+            text: "The organizers will confirm your seat once they find your payment. Your QR code will appear here then.",
+          }
+        : {
+            title: "Pay to confirm your seat",
+            text: "A seat is held for you. Pay by UPI, then send a screenshot of the payment below.",
+          };
   }
   const qr =
     !cancelled && status === "confirmed"

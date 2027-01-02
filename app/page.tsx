@@ -12,6 +12,7 @@ export default function Home() {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 pt-10 pb-20">
       <div className="flex justify-center">
         <Logo height={96} />
+        <br />
         <h1 className="text-large-title">ZBC Indore</h1>
       </div>
       <Suspense
