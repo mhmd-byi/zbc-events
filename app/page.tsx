@@ -12,14 +12,17 @@ export default function Home() {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 pt-10 pb-20">
       <div className="flex justify-center">
         <Logo height={96} />
+        <h1 className="text-large-title">ZBC Indore</h1>
       </div>
-      <Suspense fallback={
+      <Suspense
+        fallback={
           <Loading label="Loading events" className="gap-4">
             <Skeleton className="h-9 w-64 max-w-full" />
             <EventCardSkeleton />
             <EventCardSkeleton />
           </Loading>
-        }>
+        }
+      >
         <Events />
       </Suspense>
     </main>
