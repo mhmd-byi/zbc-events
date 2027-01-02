@@ -1,10 +1,9 @@
 import { cn } from "cn";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EventFacts } from "@/components/event-facts";
-import { Logo } from "@/components/logo";
+import { SiteHeader } from "@/components/site-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatIst } from "@/lib/datetime";
 import { getPublicEvent } from "@/lib/events";
@@ -18,11 +17,7 @@ import { EventPageSkeleton } from "@/components/skeletons";
 export default function EventPage({ params }: PageProps<"/events/[id]">) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-8 pb-20">
-      <Link href="/" className="self-center">
-        <Logo height={72} />
-        <br />
-        <h1 className="text-large-title">ZBC Indore</h1>
-      </Link>
+      <SiteHeader />
       <Suspense fallback={<EventPageSkeleton />}>
         {params.then(({ id }) => (
           <EventDetails id={id} />

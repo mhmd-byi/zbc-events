@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { EventFacts } from "@/components/event-facts";
-import { Logo } from "@/components/logo";
+import { SiteHeader } from "@/components/site-header";
 import { listPublishedEvents } from "@/lib/events";
 import { EventCardSkeleton, Loading } from "@/components/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,11 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 pt-10 pb-20">
-      <div className="flex justify-center">
-        <Logo height={96} />
-        <br />
-        <h1 className="text-large-title">ZBC Indore</h1>
-      </div>
+      <SiteHeader />
       <Suspense
         fallback={
           <Loading label="Loading events" className="gap-4">

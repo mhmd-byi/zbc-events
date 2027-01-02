@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { Suspense } from "react";
-import { Logo } from "@/components/logo";
+import { SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatIst } from "@/lib/datetime";
@@ -34,11 +34,7 @@ const states: Record<RegistrationStatus, { title: string; text: string }> = {
 export default function TicketPage({ params }: PageProps<"/tickets/[code]">) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 pt-8 pb-20">
-      <Link href="/" className="self-center">
-        <Logo height={72} />
-        <br />
-        <h1 className="text-large-title">ZBC Indore</h1>
-      </Link>
+      <SiteHeader />
       <Suspense fallback={<TicketSkeleton />}>
         {params.then(({ code }) => (
           <Ticket code={code} />
